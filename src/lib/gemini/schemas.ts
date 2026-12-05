@@ -6,6 +6,15 @@ import { Type } from "@google/genai";
 export const generateGraphSchema = {
   type: Type.OBJECT,
   properties: {
+    isValidRequest: {
+      type: Type.BOOLEAN,
+      description:
+        "false if the input is gibberish, a joke, abusive, or NOT a real life/civic/paperwork situation a person could act on. When false, return empty nodes and edges.",
+    },
+    rejectionReason: {
+      type: Type.STRING,
+      description: "One friendly sentence telling the user what to enter instead. Only when isValidRequest is false.",
+    },
     workflowTitle: {
       type: Type.STRING,
       description: "Concise, authoritative title for the citizen workflow.",
@@ -79,7 +88,7 @@ export const generateGraphSchema = {
       },
     },
   },
-  required: ["workflowTitle", "estimatedDaysSaved", "nodes", "edges"],
+  required: ["isValidRequest", "workflowTitle", "estimatedDaysSaved", "nodes", "edges"],
 };
 
 /**

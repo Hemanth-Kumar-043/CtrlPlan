@@ -91,3 +91,10 @@ create policy "hackathon_public_nodes_all"
 drop policy if exists "hackathon_public_edges_all" on public.graph_edges;
 create policy "hackathon_public_edges_all"
   on public.graph_edges for all using (true) with check (true);
+
+-- -----------------------------------------------------------------------------
+-- v2: per-user ownership so the logged-in dashboard can list "My Active Plans".
+-- Safe to re-run. user_id is text because local (non-Supabase) sessions use "local-*" ids.
+-- -----------------------------------------------------------------------------
+alter table public.workflows add column if not exists user_id text;
+create index if not exists idx_workflows_user_id on public.workflows(user_id);

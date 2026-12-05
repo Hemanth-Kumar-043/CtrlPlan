@@ -21,6 +21,7 @@ import { StepAccordionList } from "@/components/workspace/StepAccordionList";
 import { DependencyCanvas } from "@/components/workspace/DependencyCanvas";
 import { NodeActionDrawer } from "@/components/workspace/NodeActionDrawer";
 import { BlockerModal } from "@/components/workspace/BlockerModal";
+import { WorkflowChatbot } from "@/components/chat/WorkflowChatbot";
 
 interface WorkspaceClientProps {
   workflowId: string;
@@ -386,6 +387,8 @@ export function WorkspaceClient({
           />
         </main>
       )}
+
+      <WorkflowChatbot workflow={workflow} />
 
       {/* Alternate Path / Stuck Modal */}
       <BlockerModal

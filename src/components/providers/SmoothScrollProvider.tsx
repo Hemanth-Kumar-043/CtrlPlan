@@ -36,6 +36,8 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
     lenis.on("scroll", ScrollTrigger.update);
 
     lenisRef.current = lenis;
+    // Exposed so choreographed transitions (intro video docking) can drive the scroll.
+    (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
 
     const onTick = (time: number) => {
       lenis.raf(time * 1000);
@@ -48,6 +50,7 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
       gsap.ticker.remove(onTick);
       lenis.destroy();
       lenisRef.current = null;
+      delete (window as unknown as { __lenis?: Lenis }).__lenis;
     };
   }, []);
 

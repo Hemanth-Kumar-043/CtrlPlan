@@ -94,7 +94,7 @@ export function IntroReveal({ children }: { children: ReactNode }) {
   );
 
   return (
-    <section ref={root} className="relative h-[300vh] motion-reduce:h-screen">
+    <section ref={root} id="top-hero" className="relative h-[300vh] motion-reduce:h-screen">
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* What shows through the letters, then becomes the hero */}
         <div className="absolute inset-0 bg-slate-50 dark:bg-[#050814]" />

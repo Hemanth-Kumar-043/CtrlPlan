@@ -1,0 +1,101 @@
+# CtrlPlan v2: Handover
+
+Build status: `tsc --noEmit` clean, `next build` passes, API routes smoke-tested with curl.
+**Not yet verified in a real browser** (GSAP docking animation, visual polish, camera permission flow). See "First things to test".
+
+---
+
+## 1. What changed
+
+### New files
+| File | Purpose |
+|---|---|
+| `src/components/landing/IntroVideoHero.tsx` | Fullscreen intro video, Skip button, 5 s fallback, GSAP shrink + dock into hero slot, Replay/Mute, floating badges |
+| `src/components/landing/LandingSections.tsx` | `CapabilitiesSection` (#capabilities), `PrivacySection` (#privacy), `ClosingCTA`; includes interactive node-unlock preview, document-mismatch graphic, step cards |
+| `src/components/layout/Navbar.tsx` | Persistent top nav (hidden on `/workspace/*`) |
+| `src/components/dashboard/UserDashboard.tsx` | Logged-in home: quick planner, starter pills, stats strip, My Active Plans grid |
+| `src/components/home/HomeSwitcher.tsx` | Client switcher on `/`: guest → `LandingClient`, signed-in → `UserDashboard` |
+| `src/lib/dashboard/plans.ts` | Plan listing (Supabase `workflows` + `graph_nodes` merged with a localStorage index), audit counter |
+| `src/lib/validation/prompt.ts` | Deterministic "silly input" gate used by the generate route |
+| `src/components/chat/WorkflowChatbot.tsx` + `src/app/api/chat/route.ts` | Plan assistant in `/workspace/[id]` (Gemini, with offline fallback) |
+| `src/components/audit/CameraCapture.tsx` | Live camera capture modal |
+| `public/intro.mp4` | **Placeholder** 5 s branded clip. Replace with your video (same filename) |
+
+### Modified files
+| File | Change |
+|---|---|
+| `src/app/layout.tsx` | Mounts `<Navbar />` |
+| `src/app/page.tsx` | Renders `HomeSwitcher` |
+| `src/components/landing/LandingClient.tsx` | Old inline header removed. Hero is now two columns with `#hero-video-slot`. Added Capabilities, Privacy, Closing CTA. Live/Sample mode toggle moved into the planner form. `GetStarted` no longer used here |
+| `src/components/landing/IntroReveal.tsx` | Added `id="top-hero"` (the dock animation scrolls to the end of this section) |
+| `src/components/providers/SmoothScrollProvider.tsx` | Exposes `window.__lenis` so the intro can drive the scroll |
+| `src/components/layout/ThemeAndAuthControls.tsx` | Now: Light/Dark toggle + **Log In** + **Sign Up** (or profile pill + **Sign Out**). Shared by Navbar and WorkspaceHeader |
+| `src/app/api/graph/generate/route.ts` | Silly-input `400`; Gemini `isValidRequest=false` → `400`; saves `userId` as owner |
+| `src/lib/gemini/schemas.ts` | Added `isValidRequest`, `rejectionReason` to the generate schema |
+| `src/lib/supabase/client.ts` | `saveWorkflowToSupabase(workflow, ownerId?)` writes `user_id` |
+| `src/types/graph.ts` | `GenerateGraphRequest.userId?` |
+| `src/components/audit/DocumentAuditorPanel.tsx` | "Use Camera" button, audit counter increment |
+| `src/components/workspace/WorkspaceClient.tsx` | Mounts `WorkflowChatbot` |
+| `src/app/globals.css` | Autofill / `-webkit-text-fill-color` contrast rules, badge float animation |
+| `supabase/schema.sql` | `alter table workflows add column user_id text` + index |
+
+---
+
+## 2. Things the uploaded ZIP did NOT contain (so I added them)
+
+Your spec said "preserve" these, but they were not in `ctrlplan_scroll_reveal.zip`:
+
+- **`-webkit-text-fill-color` autofill fix**: absent from `globals.css`. Added.
+- **Silly-input `400` rejection**: absent from the generate route. Added (heuristic + Gemini `isValidRequest`).
+- **Live camera capture** in `DocumentAuditorPanel`: absent (upload + samples only). Added.
+- **`WorkflowChatbot`**: did not exist. Built from scratch.
+
+If you have a newer version of any of these in another branch, **merge theirs and discard mine**.
+
+Kept as-is: `data-lenis-prevent` on drawer and canvas (also added on the chatbot message list), live `gemini-2.5-flash` generation, `AuthModal.tsx` (untouched).
+
+---
+
+## 3. Setup steps
+
+1. **Replace the video**: drop your file at `public/intro.mp4`. The shipped one is a placeholder.
+2. **Run the SQL migration** (Supabase SQL editor), otherwise "My Active Plans" can't filter by user:
+   ```sql
+   alter table public.workflows add column if not exists user_id text;
+   create index if not exists idx_workflows_user_id on public.workflows(user_id);
+   ```
+3. `npm install` then `npm run dev`. `.env.local` needs `GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+
+---
+
+## 4. How the intro video works (read before changing it)
+
+- One imperative DOM `host` div is rendered into via a React **portal**. Docking = re-parenting that div from `<body>` into `#hero-video-slot`, so the `<video>` never remounts.
+- Flow: first visit → fullscreen → `onEnded` / Skip / 5 s fallback → GSAP tweens the host's rect toward the slot's *live* `getBoundingClientRect()` while Lenis scrolls to the end of `#top-hero` → re-parent → loop muted, show Replay/Mute + badges.
+- Fallback timer is cancelled once the video fires `playing`; a safety timer (duration + 2.5 s) covers stalls.
+- Gate: `sessionStorage["ctrlplan_intro_seen"]`. To re-test: clear it in DevTools.
+- Respects `prefers-reduced-motion` (instant dock).
+
+---
+
+## 5. Known limitations / decisions
+
+- **Plan ownership is client-trusted.** RLS policies are still `using (true)` (hackathon setting) and `user_id` comes from the request body. Before real users: tighten RLS to `auth.uid()::text = user_id` and read the user from the server session.
+- Without Supabase configured, "My Active Plans" comes from a localStorage index. Preset/demo plans share a fixed id (`demo-hospital-recovery`, …), so creating the same preset twice shows **one** card.
+- "Document audits run" is a local counter (audits are deliberately never stored).
+- On small phones the two-column hero (text + video) may exceed one screen height inside the sticky reveal. Worth a visual check.
+- `GetStarted.tsx` is now unused (replaced by `ClosingCTA`). Safe to delete.
+- ESLint has no config file in the project (pre-existing), so `npm run lint` fails regardless of these changes.
+- The Navbar is hidden on `/workspace/*`; the workspace keeps its own header.
+
+---
+
+## 6. First things to test (in a browser)
+
+1. Fresh tab on `/` signed out: fullscreen video → Skip → does it fly smoothly into the right-hand hero slot and show badges?
+2. Reload: video should already be docked, no intro.
+3. Navbar anchors scroll (How It Works / Live Capabilities / Privacy & Security); Log In / Sign Up open the right modal tab.
+4. Sign in → `/` becomes the dashboard. Create a plan from the box (Enter) and from each pill; check "Continue Plan →".
+5. Type `asdfgh` in the planner → red inline error (HTTP 400).
+6. Workspace: chatbot opens; Document Auditor → "Use Camera" prompts for permission and adds a JPG.
+7. Both themes (Light/Dark), including browser autofill on the auth form.

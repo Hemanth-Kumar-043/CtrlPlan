@@ -13,20 +13,26 @@ import {
 import type { GenerateGraphResponse } from "@/types/graph";
 import { PROJECT_NAME, PROJECT_TAGLINE } from "@/lib/constants";
 import { DEMO_PRESET_CARDS } from "@/lib/demo/presets";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { cacheWorkflowLocally } from "@/lib/storage/sessionWorkflow";
 import { useTheme } from "@/components/providers/ThemeProvider";
-import { ThemeAndAuthControls } from "@/components/layout/ThemeAndAuthControls";
 import DotGrid from "@/components/react-bits/DotGrid";
 import SpotlightCard from "@/components/react-bits/SpotlightCard";
 import DecryptedText from "@/components/react-bits/DecryptedText";
 import CountUp from "@/components/react-bits/CountUp";
 import { IntroReveal } from "@/components/landing/IntroReveal";
 import { ScrollStory } from "@/components/landing/ScrollStory";
-import { GetStarted } from "@/components/landing/GetStarted";
+import { IntroVideoHero } from "@/components/landing/IntroVideoHero";
+import {
+  CapabilitiesSection,
+  ClosingCTA,
+  PrivacySection,
+} from "@/components/landing/LandingSections";
 
 export function LandingClient() {
   const router = useRouter();
   const { theme } = useTheme();
+  const { openAuthModal } = useAuth();
   const [prompt, setPrompt] = useState("");
   const [demoMode, setDemoMode] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -86,82 +92,52 @@ export function LandingClient() {
 
   return (
     <div className="relative min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-[#050814] dark:text-slate-100">
-      {/* Top Navbar */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-slate-800/70 dark:bg-[#050814]/85">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-600 text-white shadow-sm dark:border dark:border-sky-400/40 dark:bg-sky-500/15 dark:text-sky-300">
-              <Compass className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="block text-base font-bold tracking-tight text-slate-900 dark:text-white">
-                {PROJECT_NAME}
-              </span>
-              <span className="hidden text-[11px] font-medium text-slate-500 sm:block dark:text-slate-400">
-                Guided Life &amp; Paperwork Planner
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <a
-              href="#planner"
-              className="hidden rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-sky-700 sm:inline-flex dark:text-slate-300 dark:hover:text-sky-300"
-            >
-              Start planning
-            </a>
-            <button
-              type="button"
-              onClick={() => setDemoMode((prev) => !prev)}
-              className={`hidden items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition sm:inline-flex ${
-                demoMode
-                  ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/15 dark:text-amber-200"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-sky-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
-              title="Switch between instant sample plans and live AI generation"
-            >
-              <Zap className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
-              {demoMode ? "Instant Sample Mode" : "Live AI Mode"}
-            </button>
-
-            <ThemeAndAuthControls />
-          </div>
-        </div>
-      </header>
+      {/* Intro video: fullscreen first, then docks into #hero-video-slot */}
+      <IntroVideoHero slotId="hero-video-slot" heroId="top-hero" />
 
       {/* Giant wordmark that zooms away to reveal the site */}
       <IntroReveal>
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/90 px-4 py-1.5 text-xs font-medium text-sky-700 shadow-xs backdrop-blur-md dark:border-sky-500/35 dark:bg-slate-950/90 dark:text-sky-300">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500 dark:bg-sky-400" />
-          Guided Life &amp; Paperwork Planner
-        </div>
-        <h1 className="mx-auto max-w-4xl text-4xl leading-[1.1] font-extrabold tracking-tight text-slate-900 sm:text-6xl lg:text-7xl dark:text-white">
-          Navigate complex paperwork{" "}
-          <span className="bg-gradient-to-r from-sky-600 via-cyan-600 to-emerald-600 bg-clip-text text-transparent dark:from-sky-400 dark:via-cyan-300 dark:to-emerald-400">
-            one clear step at a time.
-          </span>
-        </h1>
-        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
-          {PROJECT_TAGLINE}
-        </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <a
-            href="#get-started"
-            className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
-          >
-            Get started free <ArrowRight className="h-4 w-4" />
-          </a>
-          <a
-            href="#story"
-            className="inline-flex items-center rounded-xl border border-slate-300 bg-white/80 px-6 py-3 text-sm font-semibold text-slate-700 backdrop-blur transition hover:border-sky-400 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-200"
-          >
-            See how it works
-          </a>
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-2 pt-16 text-left sm:px-6 lg:grid-cols-2 lg:gap-14">
+          <div>
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/90 px-4 py-1.5 text-xs font-medium text-sky-700 shadow-xs backdrop-blur-md dark:border-sky-500/35 dark:bg-slate-950/90 dark:text-sky-300">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500 dark:bg-sky-400" />
+              Guided Life &amp; Paperwork Planner
+            </div>
+            <h1 className="text-4xl leading-[1.08] font-extrabold tracking-tight text-slate-900 sm:text-5xl xl:text-6xl dark:text-white">
+              Navigate complex paperwork{" "}
+              <span className="bg-gradient-to-r from-sky-600 via-cyan-600 to-emerald-600 bg-clip-text text-transparent dark:from-sky-400 dark:via-cyan-300 dark:to-emerald-400">
+                one clear step at a time.
+              </span>
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
+              {PROJECT_TAGLINE}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => openAuthModal("signup")}
+                className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+              >
+                Get started free <ArrowRight className="h-4 w-4" />
+              </button>
+              <a
+                href="#story"
+                className="inline-flex items-center rounded-xl border border-slate-300 bg-white/80 px-6 py-3 text-sm font-semibold text-slate-700 backdrop-blur transition hover:border-sky-400 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-200"
+              >
+                See how it works
+              </a>
+            </div>
+          </div>
+
+          {/* Hero Showcase slot: the intro video docks in here */}
+          <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+            <div id="hero-video-slot" className="relative aspect-video w-full rounded-2xl bg-slate-200/60 dark:bg-slate-900/60" />
+          </div>
         </div>
       </IntroReveal>
 
       <ScrollStory />
-      <GetStarted />
+      <CapabilitiesSection />
 
       {/* Planner: the working tool (was the hero) */}
       <section id="planner" className="relative scroll-mt-16 overflow-hidden border-t border-b border-slate-200/80 dark:border-slate-800/70">
@@ -245,11 +221,26 @@ export function LandingClient() {
               </button>
             </div>
 
-            {error && (
-              <p className="mt-2 px-1 text-xs font-medium text-rose-600 dark:text-rose-400">
-                {error}
-              </p>
-            )}
+            <div className="mt-3 flex items-center justify-between gap-3 px-1">
+              <button
+                type="button"
+                onClick={() => setDemoMode((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  demoMode
+                    ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/15 dark:text-amber-200"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-sky-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                }`}
+                title="Switch between instant sample plans and live AI generation"
+              >
+                <Zap className="h-3 w-3 text-sky-500 dark:text-sky-400" />
+                {demoMode ? "Instant Sample Mode" : "Live AI Mode"}
+              </button>
+              {error && (
+                <p className="text-right text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {error}
+                </p>
+              )}
+            </div>
           </form>
 
           {/* Clean Value Metrics */}
@@ -357,6 +348,9 @@ export function LandingClient() {
           ))}
         </div>
       </section>
+
+      <PrivacySection />
+      <ClosingCTA />
 
       {/* Clean Minimal Professional Footer */}
       <footer className="border-t border-slate-200/80 bg-white/60 dark:border-slate-800/70 dark:bg-slate-950/50">

@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import {
   AlertOctagon,
+  Camera,
   CheckCircle2,
   Compass,
   FileCheck2,
@@ -17,6 +18,8 @@ import {
 import type { AuditDocumentPayload, AuditResult, GraphNode } from "@/types/graph";
 import { MAX_AUDIT_FILES, MAX_AUDIT_FILE_BYTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { CameraCapture } from "@/components/audit/CameraCapture";
+import { incrementAuditCount } from "@/lib/dashboard/plans";
 
 gsap.registerPlugin(useGSAP);
 
@@ -70,6 +73,7 @@ export function DocumentAuditorPanel({
   const [files, setFiles] = useState<UploadedPreview[]>([]);
   const [isAuditing, setIsAuditing] = useState(false);
   const [isLoadingSamples, setIsLoadingSamples] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AuditResult | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -124,6 +128,28 @@ export function DocumentAuditorPanel({
     setFiles((prev) => [...prev, ...nextUploads].slice(0, MAX_AUDIT_FILES));
   };
 
+  const handleCameraCapture = (dataUrl: string) => {
+    setShowCamera(false);
+    setError(null);
+    setResult(null);
+    const approxBytes = Math.round((dataUrl.length - dataUrl.indexOf(",") - 1) * 0.75);
+    if (approxBytes > MAX_AUDIT_FILE_BYTES) {
+      setError("That photo is larger than 4 MB. Move a little further back and try again.");
+      return;
+    }
+    setFiles((prev) =>
+      [
+        ...prev,
+        {
+          fileName: `Camera_capture_${prev.length + 1}.jpg`,
+          mimeType: "image/jpeg",
+          base64Data: dataUrl,
+          sizeKb: Math.max(1, Math.round(approxBytes / 1024)),
+        },
+      ].slice(0, MAX_AUDIT_FILES)
+    );
+  };
+
   const handleLoadSampleDocs = async () => {
     setError(null);
     setResult(null);
@@ -176,6 +202,7 @@ export function DocumentAuditorPanel({
       }
 
       setResult(data as AuditResult);
+      incrementAuditCount();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Check failed.");
     } finally {
@@ -196,6 +223,10 @@ export function DocumentAuditorPanel({
           Upload up to 2 IDs or certificates to spot spelling, date of birth, or address mismatches before you submit.
         </p>
       </div>
+
+      {showCamera && (
+        <CameraCapture onCapture={handleCameraCapture} onClose={() => setShowCamera(false)} />
+      )}
 
       {/* Simple Privacy Reassurance */}
       <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
@@ -224,6 +255,16 @@ export function DocumentAuditorPanel({
             className="hidden"
           />
         </label>
+
+        <button
+          type="button"
+          disabled={files.length >= MAX_AUDIT_FILES || isAuditing}
+          onClick={() => setShowCamera(true)}
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-sky-400 hover:text-sky-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-400/70"
+        >
+          <Camera className="h-3.5 w-3.5" />
+          Use Camera to Scan a Document
+        </button>
 
         <button
           type="button"

@@ -3,6 +3,7 @@ import { PROJECT_NAME, PROJECT_TAGLINE } from "@/lib/constants";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { AuthModal } from "@/components/auth/AuthModal";
+import { Navbar } from "@/components/layout/Navbar";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
 import "./globals.css";
 
@@ -22,6 +23,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <SmoothScrollProvider>
+              <Navbar />
               {children}
               <AuthModal />
             </SmoothScrollProvider>

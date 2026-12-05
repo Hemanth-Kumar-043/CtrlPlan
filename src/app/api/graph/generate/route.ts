@@ -18,6 +18,7 @@ import {
   recomputeGraphStates,
 } from "@/lib/graph/stateMachine";
 import { saveWorkflowToSupabase } from "@/lib/supabase/client";
+import { checkPlanPrompt } from "@/lib/validation/prompt";
 
 export async function POST(req: Request) {
   try {
@@ -25,12 +26,21 @@ export async function POST(req: Request) {
     const prompt = (body.prompt || "").trim();
     const presetKey = body.presetKey;
     const demoMode = Boolean(body.demoMode);
+    const userId = typeof body.userId === "string" ? body.userId : null;
 
     if (!prompt && !presetKey) {
       return NextResponse.json(
         { error: "Please provide a life-transition prompt or select a preset." },
         { status: 400 }
       );
+    }
+
+    // 0. Reject silly / gibberish input with a 400 (presets and empty-prompt presets skip this)
+    if (!presetKey) {
+      const check = checkPlanPrompt(prompt);
+      if (!check.valid) {
+        return NextResponse.json({ error: check.reason }, { status: 400 });
+      }
     }
 
     // 1. Offline / Cached Demo Mode OR fallback when GEMINI_API_KEY is absent
@@ -54,7 +64,7 @@ export async function POST(req: Request) {
             : `Civic Orchestration: ${prompt.slice(0, 64)}${prompt.length > 64 ? "..." : ""}`,
       };
 
-      const persisted = await saveWorkflowToSupabase(workflow);
+      const persisted = await saveWorkflowToSupabase(workflow, userId);
       const response: GenerateGraphResponse = {
         workflow: persisted ?? workflow,
         source: "cached-demo",
@@ -70,7 +80,8 @@ Convert the citizen's life transition into a deterministic, state-locked Directe
 Rules:
 1. Build a real branching DAG with 2 parallel starting root nodes (zero incoming edges), intermediate verification/pre-flight nodes, and converging downstream institutional filings. NEVER output a flat 1-2-3 linear list.
 2. Every node must specify realistic Indian government/civic departments (e.g., Hospital MRD, TPA Desk, Karnataka Seva Sindhu, UIDAI SSUP, BBMP, Bank KYC), exact required documents, realistic turnaround days, and a complete copy-pasteable formal application letter/template.
-3. Edges MUST be strictly acyclic and reference exact node IDs from nodes[].`;
+3. Edges MUST be strictly acyclic and reference exact node IDs from nodes[].
+4. If the input is gibberish, a joke, abusive, or is NOT a genuine life/civic/paperwork situation, set isValidRequest=false, give a one-sentence rejectionReason, and return empty nodes and edges. Otherwise set isValidRequest=true.`;
 
     const result = await ai.models.generateContent({
       model: GEMINI_MODEL,
@@ -88,11 +99,24 @@ Rules:
     }
 
     const parsed = JSON.parse(rawText) as {
+      isValidRequest?: boolean;
+      rejectionReason?: string;
       workflowTitle: string;
       estimatedDaysSaved: number;
       nodes: Array<Omit<GraphNode, "status" | "position">>;
       edges: GraphEdge[];
     };
+
+    if (parsed.isValidRequest === false || !(parsed.nodes ?? []).length) {
+      return NextResponse.json(
+        {
+          error:
+            parsed.rejectionReason ||
+            "I couldn't turn that into an action plan. Describe a real situation, e.g. “I need to claim insurance after a hospital stay”.",
+        },
+        { status: 400 }
+      );
+    }
 
     const initialNodes: GraphNode[] = (parsed.nodes ?? []).map((n, index) => ({
       id: n.id || `step-${index + 1}`,
@@ -122,7 +146,7 @@ Rules:
       edges: safeEdges,
     };
 
-    const persisted = await saveWorkflowToSupabase(workflowDraft);
+    const persisted = await saveWorkflowToSupabase(workflowDraft, userId);
     const finalWorkflow: WorkflowData = persisted ?? {
       ...workflowDraft,
       id: `local-${Date.now().toString(36)}`,

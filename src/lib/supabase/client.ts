@@ -34,7 +34,8 @@ export function isUuid(value: string): boolean {
 }
 
 export async function saveWorkflowToSupabase(
-  workflow: Omit<WorkflowData, "id">
+  workflow: Omit<WorkflowData, "id">,
+  ownerId?: string | null
 ): Promise<WorkflowData | null> {
   const supabase = getSupabaseClient();
   if (!supabase) return null;
@@ -48,6 +49,7 @@ export async function saveWorkflowToSupabase(
         preset_key: workflow.presetKey ?? null,
         estimated_days_saved: workflow.estimatedDaysSaved,
         readiness_score: workflow.readinessScore,
+        ...(ownerId ? { user_id: ownerId } : {}),
       })
       .select("*")
       .single();

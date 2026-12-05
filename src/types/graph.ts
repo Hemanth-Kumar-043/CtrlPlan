@@ -84,6 +84,8 @@ export interface GenerateGraphRequest {
   prompt: string;
   presetKey?: string;
   demoMode?: boolean;
+  /** Owner (auth user id) so the dashboard can list "My Active Plans". */
+  userId?: string;
 }
 
 export interface GenerateGraphResponse {

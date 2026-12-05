@@ -1,5 +1,5 @@
-import { LandingClient } from "@/components/landing/LandingClient";
+import { HomeSwitcher } from "@/components/home/HomeSwitcher";
 
 export default function HomePage() {
-  return <LandingClient />;
+  return <HomeSwitcher />;
 }
