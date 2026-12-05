@@ -2,6 +2,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  /* Colourful light theme: the neutral "slate" tints that were plain grey-white
+     now lean lavender, so every border / chip / soft surface carries colour. */
+  --color-slate-50: #f6f3ff;
+  --color-slate-100: #ede8ff;
+  --color-slate-200: #ddd3fb;
+}
+
 @theme inline {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -9,6 +17,25 @@
 
 html {
   font-family: var(--font-sans);
+}
+
+/* Page backdrop: pastel aurora in light, deep-space aurora in dark. */
+.bg-aurora {
+  background-color: #f4f1ff;
+  background-image:
+    radial-gradient(60rem 42rem at 0% 0%, rgba(56, 189, 248, 0.38), transparent 62%),
+    radial-gradient(55rem 40rem at 100% 4%, rgba(217, 70, 239, 0.26), transparent 62%),
+    radial-gradient(60rem 44rem at 92% 100%, rgba(52, 211, 153, 0.3), transparent 62%),
+    radial-gradient(50rem 40rem at 0% 96%, rgba(251, 191, 36, 0.28), transparent 62%);
+  background-attachment: fixed;
+}
+.dark .bg-aurora {
+  background-color: #050814;
+  background-image:
+    radial-gradient(60rem 42rem at 0% 0%, rgba(56, 189, 248, 0.2), transparent 62%),
+    radial-gradient(55rem 40rem at 100% 4%, rgba(168, 85, 247, 0.22), transparent 62%),
+    radial-gradient(60rem 44rem at 92% 100%, rgba(20, 184, 166, 0.16), transparent 62%),
+    radial-gradient(50rem 40rem at 0% 96%, rgba(236, 72, 153, 0.13), transparent 62%);
 }
 
 html.lenis,
@@ -129,7 +156,7 @@ textarea:-webkit-autofill,
 select:-webkit-autofill {
   -webkit-text-fill-color: #0f172a !important;
   caret-color: #0f172a;
-  box-shadow: 0 0 0 1000px #f8fafc inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
   transition: background-color 9999s ease-in-out 0s;
 }
 .dark input:-webkit-autofill,

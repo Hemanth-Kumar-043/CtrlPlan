@@ -58,7 +58,7 @@ Kept as-is: `data-lenis-prevent` on drawer and canvas (also added on the chatbot
 
 ## 3. Setup steps
 
-1. **Replace the video**: drop your file at `public/intro.mp4`. The shipped one is a placeholder.
+1. **Intro video**: already replaced with the real clip (`public/intro.mp4`).
 2. **Run the SQL migration** (Supabase SQL editor), otherwise "My Active Plans" can't filter by user:
    ```sql
    alter table public.workflows add column if not exists user_id text;
@@ -99,3 +99,23 @@ Kept as-is: `data-lenis-prevent` on drawer and canvas (also added on the chatbot
 5. Type `asdfgh` in the planner → red inline error (HTTP 400).
 6. Workspace: chatbot opens; Document Auditor → "Use Camera" prompts for permission and adds a JPG.
 7. Both themes (Light/Dark), including browser autofill on the auth form.
+
+---
+
+## 7. v2.1 changes (this round)
+
+| Request | What was done |
+|---|---|
+| White text on white cell | Root cause: inputs used `focus:bg-white` with no dark counterpart, so in dark mode a focused field turned white while the global rule keeps text light. Added `dark:focus:bg-slate-900` in `LandingClient`, `UserDashboard`, `BlockerModal`; `AuthModal` inputs rewritten with explicit light/dark colours |
+| Forgot password | `AuthModal` now has Sign In / Create Account / **Forgot password** / **Set new password** views. `AuthProvider` gained `resetPassword()` (Supabase `resetPasswordForEmail`) and `updatePassword()`; the `PASSWORD_RECOVERY` event opens the "new password" view automatically. Without Supabase keys it shows a "demo mode, no email sent" notice |
+| Remove Google sign-in | Removed from the modal and provider; deleted `GoogleIcon.tsx` and the unused `GetStarted.tsx` |
+| Chatbot to the right | `WorkflowChatbot` button and panel anchored bottom-right |
+| Show/hide password | Eye toggle on every password field |
+| Interactive things | New `SceneCard` (`landing/SceneCard.tsx`): illustrated SVG background (`public/scenes/*.svg`), 3D tilt, parallax scene, cursor glow; the frosted overlay lifts on hover so more art shows. Used on step cards, node-unlock preview, document check, privacy cards, preset cards and the How-It-Works visuals. Node preview flashes "Unlocked!" on newly opened steps and shows a completion message. Document check is interactive: **Fix** each mismatch and the risk score counts down to 0 |
+| Colourful light mode | `bg-aurora` pastel gradient backdrop; slate-50/100/200 re-tinted lavender in `globals.css` (`@theme`); coloured section bands; translucent glass cards |
+| Dark mode | Stays dark with the same layout, plus a subtle coloured aurora (sky / violet / teal / pink). To revert, remove the `.dark .bg-aurora` block in `globals.css` |
+
+Supabase: for the reset email to land back in the app, add your site URL under Authentication > URL Configuration > Redirect URLs.
+Verified: `tsc --noEmit` clean, `next build` passes, headless-browser checks of dark-mode input contrast, password toggle, forgot flow, and light/dark screenshots. Not tested: a real Supabase reset email.
+
+**Intro video:** `public/intro.mp4` is now your clip (11 s). The original was 4K HEVC (36 MB); it was converted to 1080p H.264 (5.5 MB) so it plays in every browser. Keep the filename if you swap it again.

@@ -109,7 +109,7 @@ export function BlockerModal({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder='Example: "The hospital gave me an unstamped summary" or "I do not have local address proof yet"'
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-rose-400 focus:bg-white dark:border-slate-700 dark:bg-slate-950/90 dark:text-slate-100 dark:placeholder-slate-500"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-rose-400 focus:bg-white dark:focus:bg-slate-900 dark:border-slate-700 dark:bg-slate-950/90 dark:text-slate-100 dark:placeholder-slate-500"
             />
           </div>
 

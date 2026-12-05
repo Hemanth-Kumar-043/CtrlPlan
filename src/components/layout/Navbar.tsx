@@ -36,7 +36,7 @@ export function Navbar() {
   const links = user ? MEMBER_LINKS : GUEST_LINKS;
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-slate-800/70 dark:bg-[#050814]/85">
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-violet-200/70 bg-white/70 backdrop-blur-xl dark:border-slate-800/70 dark:bg-[#050814]/75">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label={`${PROJECT_NAME} home`}>
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-600 text-white shadow-sm dark:border dark:border-sky-400/40 dark:bg-sky-500/15 dark:text-sky-300">

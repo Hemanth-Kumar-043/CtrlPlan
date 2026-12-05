@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowRight,
@@ -21,10 +21,10 @@ import {
 import { PROJECT_NAME } from "@/lib/constants";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
-import SpotlightCard from "@/components/react-bits/SpotlightCard";
 import DecryptedText from "@/components/react-bits/DecryptedText";
 import CountUp from "@/components/react-bits/CountUp";
 import DotGrid from "@/components/react-bits/DotGrid";
+import { SceneCard } from "@/components/landing/SceneCard";
 
 const reveal = {
   initial: { opacity: 0, y: 32 },
@@ -78,24 +78,43 @@ const PREVIEW_NODES: PreviewNode[] = [
 
 function NodeUnlockPreview() {
   const [done, setDone] = useState<string[]>([]);
+  const [fresh, setFresh] = useState<string[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const statusOf = (n: PreviewNode): "done" | "ready" | "locked" => {
-    if (done.includes(n.id)) return "done";
-    return n.needs.every((d) => done.includes(d)) ? "ready" : "locked";
+  const statusOf = (n: PreviewNode, d: string[] = done): "done" | "ready" | "locked" => {
+    if (d.includes(n.id)) return "done";
+    return n.needs.every((x) => d.includes(x)) ? "ready" : "locked";
   };
   const pct = Math.round((done.length / PREVIEW_NODES.length) * 100);
+  const allDone = done.length === PREVIEW_NODES.length;
+
+  const complete = (id: string) => {
+    const next = [...done, id];
+    // Steps that were locked a moment ago and are now open
+    const opened = PREVIEW_NODES.filter(
+      (n) => statusOf(n, done) === "locked" && statusOf(n, next) === "ready"
+    ).map((n) => n.id);
+    setDone(next);
+    setFresh(opened);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setFresh([]), 2200);
+  };
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5 dark:border-slate-700/80 dark:bg-slate-950/90">
+    <SceneCard image="/scenes/route.svg" glow="rgba(56,189,248,0.5)" contentClassName="p-5">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-          <Network className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+          <Network className="h-4 w-4 text-violet-600 dark:text-violet-300" />
           Try it: unlock the next step
         </div>
         <button
           type="button"
-          onClick={() => setDone([])}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800"
+          onClick={() => {
+            setDone([]);
+            setFresh([]);
+          }}
+          className="inline-flex items-center gap-1 rounded-lg bg-white/70 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white hover:text-slate-900 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <RotateCcw className="h-3 w-3" /> Reset
         </button>
@@ -108,16 +127,20 @@ function NodeUnlockPreview() {
             .filter((d) => !done.includes(d))
             .map((d) => PREVIEW_NODES.find((x) => x.id === d)?.dept)
             .join(" + ");
+          const justOpened = fresh.includes(n.id);
           return (
             <motion.li
               key={n.id}
               layout
-              className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 transition-colors ${
+              animate={justOpened ? { scale: [1, 1.04, 1] } : { scale: 1 }}
+              transition={{ duration: 0.5 }}
+              whileHover={status === "locked" ? { x: [0, -3, 3, -2, 0] } : { x: 4 }}
+              className={`relative flex items-center gap-3 rounded-2xl border px-3.5 py-3 backdrop-blur-sm transition-colors ${
                 status === "done"
-                  ? "border-emerald-300 bg-emerald-50 dark:border-emerald-400/50 dark:bg-emerald-500/10"
+                  ? "border-emerald-300 bg-emerald-50/90 dark:border-emerald-400/50 dark:bg-emerald-500/15"
                   : status === "ready"
-                    ? "border-sky-300 bg-sky-50 shadow-[0_6px_20px_rgba(14,165,233,0.15)] dark:border-sky-400/60 dark:bg-sky-500/10"
-                    : "border-slate-200 bg-slate-50 opacity-75 dark:border-slate-800 dark:bg-slate-900"
+                    ? "border-sky-300 bg-sky-50/90 shadow-[0_6px_20px_rgba(14,165,233,0.25)] dark:border-sky-400/60 dark:bg-sky-500/15"
+                    : "border-slate-200 bg-white/70 opacity-80 dark:border-slate-700 dark:bg-slate-900/70"
               }`}
             >
               <span className="shrink-0">
@@ -137,11 +160,20 @@ function NodeUnlockPreview() {
                   {status === "locked" ? `Waiting on: ${waitingOn}` : n.dept}
                 </span>
               </span>
+              {justOpened && (
+                <motion.span
+                  initial={{ opacity: 0, scale: 0.4, y: 6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  className="absolute -top-2 right-3 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-sky-500 to-violet-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-md"
+                >
+                  <Sparkles className="h-3 w-3" /> Unlocked!
+                </motion.span>
+              )}
               {status === "ready" && (
                 <button
                   type="button"
-                  onClick={() => setDone((d) => [...d, n.id])}
-                  className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950"
+                  onClick={() => complete(n.id)}
+                  className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:scale-105 hover:bg-sky-500 active:scale-95 dark:bg-sky-500 dark:text-slate-950"
                 >
                   Mark done
                 </button>
@@ -157,9 +189,9 @@ function NodeUnlockPreview() {
       </ul>
 
       <div className="mt-4 flex items-center gap-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/70 dark:bg-slate-800/80">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500"
+            className="h-full rounded-full bg-gradient-to-r from-sky-500 via-violet-500 to-emerald-500"
             animate={{ width: `${pct}%` }}
             transition={{ duration: 0.5 }}
           />
@@ -168,7 +200,17 @@ function NodeUnlockPreview() {
           <CountUp key={pct} to={pct} from={0} suffix="%" duration={0.6} trigger="load" /> ready
         </span>
       </div>
-    </div>
+
+      {allDone && (
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50/90 px-3 py-2 text-center text-xs font-semibold text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200"
+        >
+          Every step cleared in the right order. That is what a CtrlPlan roadmap does for you.
+        </motion.p>
+      )}
+    </SceneCard>
   );
 }
 
@@ -176,75 +218,117 @@ function NodeUnlockPreview() {
 /* 2. Document mismatch comparison graphic                             */
 /* ------------------------------------------------------------------ */
 const MISMATCH_ROWS = [
-  { field: "Name", a: "Rohan Kumar", b: "Rohan K.", ok: false },
-  { field: "Date of birth", a: "14 / 03 / 1998", b: "14 / 03 / 1998", ok: true },
-  { field: "Address", a: "HSR Layout, Bengaluru", b: "Indiranagar, Bengaluru", ok: false },
-  { field: "Hospital stamp", a: "—", b: "Missing", ok: false },
+  { field: "Name", a: "Rohan Kumar", b: "Rohan K.", fixed: "Rohan Kumar", ok: false, weight: 20 },
+  { field: "Date of birth", a: "14 / 03 / 1998", b: "14 / 03 / 1998", fixed: "", ok: true, weight: 0 },
+  { field: "Address", a: "HSR Layout, Bengaluru", b: "Indiranagar, Bengaluru", fixed: "HSR Layout, Bengaluru", ok: false, weight: 24 },
+  { field: "Hospital stamp", a: "Required", b: "Missing", fixed: "Stamped copy attached", ok: false, weight: 28 },
 ];
 
 function DocMismatchGraphic() {
+  const [fixedFields, setFixedFields] = useState<string[]>([]);
+  const risk = MISMATCH_ROWS.reduce(
+    (sum, r) => (r.ok || fixedFields.includes(r.field) ? sum : sum + r.weight),
+    0
+  );
+  const clean = risk === 0;
+
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5 dark:border-slate-700/80 dark:bg-slate-950/90">
+    <SceneCard image="/scenes/documents.svg" glow="rgba(244,114,182,0.5)" contentClassName="p-5">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-          <FileSearch className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+          <FileSearch className="h-4 w-4 text-fuchsia-600 dark:text-fuchsia-300" />
           Pre-flight document check
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/10 dark:text-rose-300">
-          Risk <CountUp to={72} duration={1.2} trigger="view" />/100
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+            clean
+              ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-300"
+              : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-500/10 dark:text-rose-300"
+          }`}
+        >
+          Risk <CountUp key={risk} to={risk} from={risk === 72 ? 0 : risk + 20} duration={0.9} trigger="load" />/100
         </span>
       </div>
 
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-0 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-0 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
         <span className="px-3 pb-1.5">Aadhaar card</span>
         <span />
         <span className="px-3 pb-1.5">Discharge summary</span>
       </div>
 
       <div className="relative space-y-2">
-        <div className="scan-line pointer-events-none absolute inset-x-0 z-10 h-10 bg-gradient-to-b from-transparent via-sky-400/20 to-transparent" />
-        {MISMATCH_ROWS.map((r) => (
-          <div key={r.field} className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
-            <div
-              className={`rounded-xl border px-3 py-2 text-xs font-medium ${
-                r.ok
-                  ? "border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
-                  : "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-400/50 dark:bg-rose-500/10 dark:text-rose-100"
-              }`}
+        {!clean && (
+          <div className="scan-line pointer-events-none absolute inset-x-0 z-10 h-10 bg-gradient-to-b from-transparent via-sky-400/25 to-transparent" />
+        )}
+        {MISMATCH_ROWS.map((r) => {
+          const isFixed = fixedFields.includes(r.field);
+          const bad = !r.ok && !isFixed;
+          const cell = bad
+            ? "border-rose-300 bg-rose-50/90 text-rose-900 dark:border-rose-400/50 dark:bg-rose-500/15 dark:text-rose-100"
+            : isFixed
+              ? "border-emerald-300 bg-emerald-50/90 text-emerald-900 dark:border-emerald-400/50 dark:bg-emerald-500/15 dark:text-emerald-100"
+              : "border-slate-200 bg-white/80 text-slate-800 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100";
+          return (
+            <motion.div
+              key={r.field}
+              layout
+              whileHover={{ scale: 1.015 }}
+              className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2"
             >
-              <span className="block text-[10px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                {r.field}
-              </span>
-              {r.a}
-            </div>
-            <div className="flex items-center">
-              {r.ok ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              ) : (
-                <XCircle className="h-4 w-4 text-rose-500" />
-              )}
-            </div>
-            <div
-              className={`rounded-xl border px-3 py-2 text-xs font-medium ${
-                r.ok
-                  ? "border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
-                  : "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-400/50 dark:bg-rose-500/10 dark:text-rose-100"
-              }`}
-            >
-              <span className="block text-[10px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                {r.field}
-              </span>
-              {r.b}
-            </div>
-          </div>
-        ))}
+              <div className={`rounded-xl border px-3 py-2 text-xs font-medium backdrop-blur-sm transition-colors ${cell}`}>
+                <span className="block text-[10px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                  {r.field}
+                </span>
+                {r.a}
+              </div>
+              <div className="flex items-center">
+                {bad ? (
+                  <button
+                    type="button"
+                    onClick={() => setFixedFields((f) => [...f, r.field])}
+                    title="Apply the suggested fix"
+                    className="inline-flex items-center gap-1 rounded-full bg-rose-500 px-2 py-1 text-[10px] font-bold text-white shadow-sm transition hover:scale-110 hover:bg-rose-400 active:scale-95"
+                  >
+                    <XCircle className="h-3 w-3" /> Fix
+                  </button>
+                ) : (
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                )}
+              </div>
+              <div className={`rounded-xl border px-3 py-2 text-xs font-medium backdrop-blur-sm transition-colors ${cell}`}>
+                <span className="block text-[10px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                  {r.field}
+                </span>
+                {isFixed ? r.fixed : r.b}
+              </div>
+            </motion.div>
+          );
+        })}
       </div>
 
-      <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-200">
-        Caught before filing: this claim would have been rejected. CtrlPlan adds a backup route to fix the
-        mismatch first.
-      </p>
-    </div>
+      <div className="mt-4 flex items-start justify-between gap-3">
+        <p
+          className={`flex-1 rounded-xl border px-3 py-2 text-[11px] leading-relaxed transition-colors ${
+            clean
+              ? "border-emerald-300 bg-emerald-50/90 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200"
+              : "border-amber-200 bg-amber-50/90 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-200"
+          }`}
+        >
+          {clean
+            ? "All clear. The documents agree, so this claim is safe to file."
+            : "Tap Fix on a mismatch. Unfixed, this claim would have been rejected; CtrlPlan adds a backup route to correct it first."}
+        </p>
+        {fixedFields.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setFixedFields([])}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/70 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white dark:bg-slate-900/70 dark:text-slate-300"
+          >
+            <RotateCcw className="h-3 w-3" /> Reset
+          </button>
+        )}
+      </div>
+    </SceneCard>
   );
 }
 
@@ -258,6 +342,7 @@ const STEP_CARDS = [
     title: "Describe it in plain words",
     body: "Tell CtrlPlan what you need to get done. No forms, no jargon.",
     tint: "#0ea5e9",
+    image: "/scenes/describe.svg",
   },
   {
     n: "02",
@@ -265,6 +350,7 @@ const STEP_CARDS = [
     title: "Get a dependency-aware map",
     body: "Every step, in the right order, with what unlocks what and the documents each needs.",
     tint: "#10b981",
+    image: "/scenes/route.svg",
   },
   {
     n: "03",
@@ -272,33 +358,25 @@ const STEP_CARDS = [
     title: "Check documents before you file",
     body: "Scan or upload papers. Mismatches are flagged and a backup route is injected instantly.",
     tint: "#f59e0b",
+    image: "/scenes/documents.svg",
   },
 ];
 
 function StepCards() {
-  const { theme } = useTheme();
   return (
     <div className="grid gap-5 md:grid-cols-3">
-      {STEP_CARDS.map((s, i) => (
-        <motion.div key={s.n} {...reveal} transition={{ ...reveal.transition, delay: i * 0.1 }}>
-          <SpotlightCard
-            theme={theme}
-            spotlightColor={s.tint}
-            intensity={theme === "dark" ? 0.2 : 0.14}
-            borderGlow={0.8}
-            className="h-full rounded-3xl border border-slate-200 !bg-white !p-6 shadow-sm dark:border-slate-800/90 dark:!bg-slate-900/90"
-          >
+      {STEP_CARDS.map((st, i) => (
+        <motion.div key={st.n} {...reveal} transition={{ ...reveal.transition, delay: i * 0.1 }} className="h-full">
+          <SceneCard image={st.image} glow={`${st.tint}99`} tilt={7} className="h-full" contentClassName="p-6">
             <div className="flex items-center justify-between">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800">
-                <s.icon className="h-5 w-5" style={{ color: s.tint }} />
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/80 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 dark:bg-slate-900/80">
+                <st.icon className="h-5 w-5" style={{ color: st.tint }} />
               </span>
-              <span className="font-mono text-2xl font-black text-slate-200 dark:text-slate-700">
-                {s.n}
-              </span>
+              <span className="font-mono text-2xl font-black text-slate-400/70 dark:text-slate-500">{st.n}</span>
             </div>
-            <h3 className="mt-5 text-lg font-bold text-slate-900 dark:text-white">{s.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{s.body}</p>
-          </SpotlightCard>
+            <h3 className="mt-5 text-lg font-bold text-slate-900 dark:text-white">{st.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{st.body}</p>
+          </SceneCard>
         </motion.div>
       ))}
     </div>
@@ -313,7 +391,7 @@ export function CapabilitiesSection() {
   return (
     <section
       id="capabilities"
-      className="relative scroll-mt-16 overflow-hidden border-t border-slate-200/80 bg-slate-50 py-20 lg:py-28 dark:border-slate-800/70 dark:bg-[#050814]"
+      className="relative scroll-mt-16 overflow-hidden border-t border-violet-200/70 bg-gradient-to-b from-sky-100/70 via-violet-100/60 to-fuchsia-100/60 py-20 lg:py-28 dark:border-slate-800/70 dark:from-sky-500/5 dark:via-violet-500/10 dark:to-fuchsia-500/5"
     >
       <div className="pointer-events-none absolute inset-0 opacity-50 dark:opacity-60">
         <DotGrid
@@ -402,11 +480,10 @@ const PRIVACY_ITEMS = [
 ];
 
 export function PrivacySection() {
-  const { theme } = useTheme();
   return (
     <section
       id="privacy"
-      className="scroll-mt-16 border-t border-slate-200/80 bg-white py-20 lg:py-24 dark:border-slate-800/70 dark:bg-slate-950/60"
+      className="scroll-mt-16 border-t border-violet-200/70 bg-gradient-to-br from-emerald-100/70 via-teal-50/60 to-sky-100/70 py-20 lg:py-24 dark:border-slate-800/70 dark:bg-slate-950/60 dark:from-emerald-500/5 dark:via-transparent dark:to-sky-500/5"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
@@ -416,17 +493,11 @@ export function PrivacySection() {
         <div className="grid gap-5 md:grid-cols-3">
           {PRIVACY_ITEMS.map((p, i) => (
             <motion.div key={p.title} {...reveal} transition={{ ...reveal.transition, delay: i * 0.08 }}>
-              <SpotlightCard
-                theme={theme}
-                spotlightColor="#10b981"
-                intensity={theme === "dark" ? 0.18 : 0.12}
-                borderGlow={0.7}
-                className="h-full rounded-3xl border border-slate-200 !bg-slate-50 !p-6 dark:border-slate-800/90 dark:!bg-slate-900/90"
-              >
-                <p.icon className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+              <SceneCard image="/scenes/shield.svg" glow="rgba(16,185,129,0.55)" className="h-full" contentClassName="p-6">
+                <p.icon className="h-6 w-6 text-emerald-600 transition-transform duration-300 group-hover:scale-125 dark:text-emerald-400" />
                 <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">{p.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{p.body}</p>
-              </SpotlightCard>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{p.body}</p>
+              </SceneCard>
             </motion.div>
           ))}
         </div>

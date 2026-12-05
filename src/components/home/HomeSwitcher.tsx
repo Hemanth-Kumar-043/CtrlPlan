@@ -14,7 +14,7 @@ export function HomeSwitcher() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-[#050814]">
+      <div className="flex min-h-screen items-center justify-center ">
         <Compass className="h-8 w-8 animate-pulse text-sky-500" />
       </div>
     );

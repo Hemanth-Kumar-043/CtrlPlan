@@ -19,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
-      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased transition-colors duration-200 selection:bg-sky-500/25 selection:text-sky-700 dark:bg-[#050814] dark:text-slate-100 dark:selection:text-sky-200">
+      <body className="bg-aurora min-h-screen font-sans text-slate-900 antialiased transition-colors duration-200 selection:bg-sky-500/25 selection:text-sky-700 dark:text-slate-100 dark:selection:text-sky-200">
         <ThemeProvider>
           <AuthProvider>
             <SmoothScrollProvider>

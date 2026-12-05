@@ -73,7 +73,7 @@ export function WorkflowChatbot({ workflow }: { workflow: WorkflowData }) {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open plan assistant"
-          className="fixed bottom-5 left-5 z-30 inline-flex h-12 items-center gap-2 rounded-full bg-sky-600 px-4 text-sm font-semibold text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950"
+          className="fixed right-5 bottom-5 z-30 inline-flex h-12 items-center gap-2 rounded-full bg-sky-600 px-4 text-sm font-semibold text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950"
         >
           <MessageCircle className="h-5 w-5" />
           <span className="hidden sm:inline">Ask about this plan</span>
@@ -81,7 +81,7 @@ export function WorkflowChatbot({ workflow }: { workflow: WorkflowData }) {
       )}
 
       {open && (
-        <div className="fixed bottom-5 left-5 z-40 flex h-[min(32rem,calc(100vh-6rem))] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="fixed right-5 bottom-5 z-40 flex h-[min(32rem,calc(100vh-6rem))] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
               <Bot className="h-4 w-4 text-sky-600 dark:text-sky-400" /> Plan Assistant

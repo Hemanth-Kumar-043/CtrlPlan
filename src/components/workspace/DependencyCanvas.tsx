@@ -169,7 +169,7 @@ function DependencyCanvasInner({
     <div
       ref={containerRef}
       data-lenis-prevent
-      className="relative h-full w-full bg-slate-50 transition-colors duration-200 dark:bg-[#050814]"
+      className="relative h-full w-full bg-white/30 transition-colors duration-200 dark:bg-[#050814]/50"
     >
       <ReactFlow
         nodes={rfNodes}

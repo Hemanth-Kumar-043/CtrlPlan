@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useInView } from "motion/react";
 import { TOUR_VIDEO } from "@/lib/constants";
+import { SceneCard } from "@/components/landing/SceneCard";
 
 const fade = {
   initial: { opacity: 0, y: 36 },
@@ -39,10 +40,8 @@ function PromptVisual() {
   const done = typed.length === PROMPT.length;
 
   return (
-    <div
-      ref={ref}
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/5 dark:border-slate-700/80 dark:bg-slate-950/90"
-    >
+    <SceneCard image="/scenes/describe.svg" glow="rgba(45,212,191,0.5)" contentClassName="p-4">
+      <div ref={ref}>
       <p className="mb-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
         What do you need to get done?
       </p>
@@ -71,7 +70,8 @@ function PromptVisual() {
           </motion.li>
         ))}
       </ol>
-    </div>
+      </div>
+    </SceneCard>
   );
 }
 
@@ -82,7 +82,7 @@ const TONES: Record<Tone, string> = {
   ready: "fill-sky-50 stroke-sky-400 dark:fill-sky-500/10 dark:stroke-sky-400/70",
   blocked: "fill-rose-50 stroke-rose-400 dark:fill-rose-500/10 dark:stroke-rose-400/80",
   backup: "fill-emerald-50 stroke-emerald-500 dark:fill-emerald-500/10 dark:stroke-emerald-400",
-  wait: "fill-white stroke-slate-300 dark:fill-slate-900 dark:stroke-slate-600",
+  wait: "fill-white stroke-slate-400 dark:fill-slate-900 dark:stroke-slate-600",
 };
 
 const NODES: { x: number; y: number; title: string; status: string; tone: Tone }[] = [
@@ -103,7 +103,7 @@ const EDGES: { d: string; dashed?: boolean }[] = [
 
 function MapVisual() {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/5 dark:border-slate-700/80 dark:bg-slate-950/90">
+    <SceneCard image="/scenes/route.svg" glow="rgba(167,139,250,0.55)" contentClassName="p-4">
       <svg viewBox="0 0 440 336" className="h-auto w-full" role="img" aria-label="Step map with a backup route around a blocked step">
         {EDGES.map((e, i) =>
           e.dashed ? (
@@ -160,7 +160,7 @@ function MapVisual() {
           </motion.g>
         ))}
       </svg>
-    </div>
+    </SceneCard>
   );
 }
 
@@ -168,7 +168,7 @@ function MapVisual() {
 function AuditVisual() {
   return (
     <div className="relative">
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xl shadow-slate-900/5 dark:border-slate-700/80 dark:bg-slate-950/90">
+      <SceneCard image="/scenes/documents.svg" glow="rgba(251,191,36,0.55)" contentClassName="p-2.5">
         <div className="relative overflow-hidden rounded-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -178,7 +178,7 @@ function AuditVisual() {
           />
           <div className="scan-line pointer-events-none absolute inset-x-0 h-20 bg-gradient-to-b from-transparent via-sky-400/45 to-transparent" />
         </div>
-      </div>
+      </SceneCard>
       <motion.span
         {...fade}
         transition={{ delay: 0.5, duration: 0.5 }}
@@ -222,7 +222,7 @@ export function ScrollStory() {
   return (
     <section
       id="story"
-      className="relative scroll-mt-16 border-t border-slate-200/80 bg-slate-50 py-24 lg:py-32 dark:border-slate-800/70 dark:bg-[#050814]"
+      className="relative scroll-mt-16 border-t border-violet-200/70 py-24 lg:py-32 dark:border-slate-800/70"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <motion.div {...fade} className="mx-auto max-w-2xl text-center">

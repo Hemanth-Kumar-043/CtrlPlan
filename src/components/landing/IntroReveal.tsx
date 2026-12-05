@@ -97,7 +97,7 @@ export function IntroReveal({ children }: { children: ReactNode }) {
     <section ref={root} id="top-hero" className="relative h-[300vh] motion-reduce:h-screen">
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* What shows through the letters, then becomes the hero */}
-        <div className="absolute inset-0 bg-slate-50 dark:bg-[#050814]" />
+        <div className="absolute inset-0 bg-aurora" />
         <div ref={backdrop} className="absolute inset-0 will-change-transform">
           <div className="pointer-events-none absolute inset-0 opacity-70">
             <DotGrid
@@ -177,7 +177,7 @@ export function IntroReveal({ children }: { children: ReactNode }) {
               width="40000"
               height="40000"
               mask="url(#ctrlplan-hole)"
-              className="fill-slate-50 dark:fill-[#050814]"
+              className="fill-violet-100 dark:fill-[#0a0e27]"
             />
           </g>
         </svg>

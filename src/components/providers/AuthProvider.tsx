@@ -17,7 +17,7 @@ export interface AppUser {
   provider: "supabase" | "local";
 }
 
-export type AuthMode = "signin" | "signup";
+export type AuthMode = "signin" | "signup" | "reset";
 
 interface AuthContextValue {
   user: AppUser | null;
@@ -32,7 +32,8 @@ interface AuthContextValue {
     email: string,
     password: string
   ) => Promise<{ error?: string; notice?: string }>;
-  signInWithGoogle: () => Promise<{ error?: string }>;
+  resetPassword: (email: string) => Promise<{ error?: string; notice?: string }>;
+  updatePassword: (password: string) => Promise<{ error?: string; notice?: string }>;
   signOut: () => Promise<void>;
 }
 
@@ -45,7 +46,8 @@ const AuthContext = createContext<AuthContextValue>({
   closeAuthModal: () => {},
   signIn: async () => ({}),
   signUp: async () => ({}),
-  signInWithGoogle: async () => ({}),
+  resetPassword: async () => ({}),
+  updatePassword: async () => ({}),
   signOut: async () => {},
 });
 
@@ -87,7 +89,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, session) => {
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        // Arriving from the "reset password" email link: ask for a new password.
+        if (event === "PASSWORD_RECOVERY") {
+          setAuthMode("reset");
+          setIsAuthModalOpen(true);
+        }
         const sUser = session?.user;
         if (sUser?.email) {
           setUser({
@@ -196,28 +203,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const signInWithGoogle = useCallback(async () => {
+  const resetPassword = useCallback(async (email: string) => {
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
+      return { error: "Please enter the email address you signed up with." };
+    }
     if (isSupabaseConfigured()) {
       const supabase = getSupabaseClient()!;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: window.location.origin },
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: window.location.origin,
       });
-      // On success the browser redirects to Google, so there is nothing else to do.
-      return error ? { error: error.message } : {};
+      if (error) return { error: error.message };
     }
-
-    // No Supabase keys yet: mirror the local email fallback with a demo session.
-    const localUser: AppUser = {
-      id: `local-${Date.now().toString(36)}`,
-      email: "demo.user@gmail.com",
-      name: "Demo User",
-      provider: "local",
+    // Same message whether or not the account exists, so emails cannot be probed.
+    return {
+      notice: isSupabaseConfigured()
+        ? "If an account exists for that email, a password reset link is on its way. Check your inbox (and spam)."
+        : "Demo mode: no email service is connected yet, so no email was sent. Once Supabase is configured this sends a real reset link.",
     };
-    window.localStorage.setItem(LOCAL_AUTH_KEY, JSON.stringify(localUser));
-    setUser(localUser);
-    setIsAuthModalOpen(false);
-    return {};
+  }, []);
+
+  const updatePassword = useCallback(async (password: string) => {
+    if (password.length < 6) {
+      return { error: "Password must be at least 6 characters." };
+    }
+    if (!isSupabaseConfigured()) {
+      return { error: "Password reset needs Supabase to be configured." };
+    }
+    const supabase = getSupabaseClient()!;
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return { error: error.message };
+    return { notice: "Password updated. You are signed in." };
   }, []);
 
   const signOut = useCallback(async () => {
@@ -244,7 +260,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         closeAuthModal: () => setIsAuthModalOpen(false),
         signIn,
         signUp,
-        signInWithGoogle,
+        resetPassword,
+        updatePassword,
         signOut,
       }}
     >

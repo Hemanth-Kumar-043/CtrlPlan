@@ -17,7 +17,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { cacheWorkflowLocally } from "@/lib/storage/sessionWorkflow";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import DotGrid from "@/components/react-bits/DotGrid";
-import SpotlightCard from "@/components/react-bits/SpotlightCard";
+import { SceneCard } from "@/components/landing/SceneCard";
 import DecryptedText from "@/components/react-bits/DecryptedText";
 import CountUp from "@/components/react-bits/CountUp";
 import { IntroReveal } from "@/components/landing/IntroReveal";
@@ -91,7 +91,7 @@ export function LandingClient() {
   };
 
   return (
-    <div className="relative min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-[#050814] dark:text-slate-100">
+    <div className="relative min-h-screen text-slate-900 transition-colors duration-200 dark:text-slate-100">
       {/* Intro video: fullscreen first, then docks into #hero-video-slot */}
       <IntroVideoHero slotId="hero-video-slot" heroId="top-hero" />
 
@@ -131,7 +131,7 @@ export function LandingClient() {
 
           {/* Hero Showcase slot: the intro video docks in here */}
           <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
-            <div id="hero-video-slot" className="relative aspect-video w-full rounded-2xl bg-slate-200/60 dark:bg-slate-900/60" />
+            <div id="hero-video-slot" className="relative aspect-video w-full rounded-2xl bg-violet-200/50 dark:bg-slate-900/60" />
           </div>
         </div>
       </IntroReveal>
@@ -140,7 +140,7 @@ export function LandingClient() {
       <CapabilitiesSection />
 
       {/* Planner: the working tool (was the hero) */}
-      <section id="planner" className="relative scroll-mt-16 overflow-hidden border-t border-b border-slate-200/80 dark:border-slate-800/70">
+      <section id="planner" className="relative scroll-mt-16 overflow-hidden border-t border-b border-violet-200/70 bg-gradient-to-b from-fuchsia-100/50 via-sky-100/40 to-emerald-100/50 dark:border-slate-800/70 dark:from-fuchsia-500/5 dark:via-sky-500/5 dark:to-emerald-500/5">
         <div className="pointer-events-none absolute inset-0 z-0 opacity-65 dark:opacity-75">
           <DotGrid
             dotSize={4}
@@ -198,7 +198,7 @@ export function LandingClient() {
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   placeholder='Example: "I was just discharged from the hospital and need to claim insurance reimbursement and state health benefits..."'
-                  className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-sky-400"
+                  className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-sky-400"
                 />
               </div>
 
@@ -228,7 +228,7 @@ export function LandingClient() {
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                   demoMode
                     ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/15 dark:text-amber-200"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-sky-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                    : "border-slate-200 bg-white/80 backdrop-blur-md text-slate-600 hover:border-sky-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
                 }`}
                 title="Switch between instant sample plans and live AI generation"
               >
@@ -291,12 +291,15 @@ export function LandingClient() {
 
         <div className="grid gap-6 md:grid-cols-2">
           {DEMO_PRESET_CARDS.map((preset, index) => (
-            <SpotlightCard
+            <SceneCard
               key={preset.presetKey}
-              theme={theme}
-              spotlightColor={index === 0 ? "#0ea5e9" : "#10b981"}
-              intensity={theme === "dark" ? 0.2 : 0.14}
-              borderGlow={0.8}
+              image={index === 0 ? "/scenes/city.svg" : "/scenes/route.svg"}
+              glow={index === 0 ? "rgba(251,113,133,0.55)" : "rgba(52,211,153,0.55)"}
+              tilt={4}
+              className="cursor-pointer"
+              contentClassName="p-7"
+              role="button"
+              tabIndex={0}
               onClick={() =>
                 !isGenerating &&
                 launchPlan({
@@ -304,7 +307,12 @@ export function LandingClient() {
                   presetKey: preset.presetKey,
                 })
               }
-              className="group cursor-pointer rounded-3xl border border-slate-200 !bg-white !p-7 shadow-sm transition-transform duration-200 hover:-translate-y-1 hover:shadow-md dark:border-slate-800/90 dark:!bg-slate-900/90"
+              onKeyDown={(e) => {
+                if ((e.key === "Enter" || e.key === " ") && !isGenerating) {
+                  e.preventDefault();
+                  void launchPlan({ promptText: preset.prompt, presetKey: preset.presetKey });
+                }
+              }}
             >
               <div className="flex h-full flex-col justify-between gap-6">
                 <div>
@@ -344,7 +352,7 @@ export function LandingClient() {
                   </span>
                 </div>
               </div>
-            </SpotlightCard>
+            </SceneCard>
           ))}
         </div>
       </section>

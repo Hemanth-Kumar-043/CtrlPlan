@@ -285,7 +285,7 @@ export function WorkspaceClient({
 
   if (!workflow) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-700 dark:bg-[#050814] dark:text-slate-300">
+      <div className="flex min-h-screen items-center justify-center text-slate-700 dark:text-slate-300">
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <Loader2 className="h-5 w-5 animate-spin text-sky-500" />
           <span className="text-sm font-medium">Loading your action plan...</span>
@@ -303,8 +303,8 @@ export function WorkspaceClient({
     <div
       className={
         viewMode === "map"
-          ? "flex h-screen w-screen flex-col overflow-hidden bg-slate-50 dark:bg-[#050814]"
-          : "flex min-h-screen flex-col bg-slate-50 dark:bg-[#050814]"
+          ? "flex h-screen w-screen flex-col overflow-hidden"
+          : "flex min-h-screen flex-col"
       }
     >
       <WorkspaceHeader
