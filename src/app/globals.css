@@ -81,3 +81,15 @@ body {
 .react-flow__attribution {
   display: none !important;
 }
+
+/* Document-check scan line (landing story) */
+@keyframes scan-down {
+  0% { top: -20%; }
+  100% { top: 100%; }
+}
+.scan-line {
+  animation: scan-down 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-line { animation: none; display: none; }
+}

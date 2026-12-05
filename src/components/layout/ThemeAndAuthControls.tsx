@@ -47,7 +47,7 @@ export function ThemeAndAuthControls() {
       ) : (
         <button
           type="button"
-          onClick={openAuthModal}
+          onClick={() => openAuthModal("signin")}
           className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-sky-400 hover:text-sky-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
         >
           <LogIn className="h-3.5 w-3.5" />

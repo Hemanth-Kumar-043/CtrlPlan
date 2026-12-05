@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface SmoothScrollProviderProps {
   children: ReactNode;
@@ -27,7 +30,10 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
       wheelMultiplier: 0.95,
       touchMultiplier: 1.5,
       infinite: false,
+      anchors: true, // <a href="#id"> links scroll smoothly through Lenis
     });
+
+    lenis.on("scroll", ScrollTrigger.update);
 
     lenisRef.current = lenis;
 
@@ -51,6 +57,7 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
     lenis.scrollTo(0, { immediate: true });
     const timer = setTimeout(() => {
       lenis.resize();
+      ScrollTrigger.refresh();
     }, 100);
     return () => clearTimeout(timer);
   }, [pathname]);

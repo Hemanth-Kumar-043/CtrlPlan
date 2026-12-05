@@ -13,8 +13,10 @@ import { applyRecoverySubgraph } from "@/lib/graph/stateMachine";
 import { syncWorkflowGraphToSupabase } from "@/lib/supabase/client";
 
 export async function POST(req: Request) {
+  let parsedBody: RerouteGraphRequest | null = null;
   try {
     const body = (await req.json()) as RerouteGraphRequest;
+    parsedBody = body;
     const {
       workflowId,
       nodes,
@@ -159,9 +161,29 @@ ${compactGraphContext}`;
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error("[API /api/graph/reroute] Error:", error);
+    console.error("[API /api/graph/reroute] Error, using resilient fallback:", error);
+    if (parsedBody?.nodes && parsedBody?.blockedNodeId && parsedBody?.blockerReason) {
+      const cached = getCachedReroute({
+        nodes: parsedBody.nodes,
+        edges: parsedBody.edges ?? [],
+        blockedNodeId: parsedBody.blockedNodeId,
+        blockerReason: parsedBody.blockerReason.trim(),
+      });
+      if (parsedBody.workflowId) {
+        await syncWorkflowGraphToSupabase(
+          parsedBody.workflowId,
+          cached.nodes,
+          cached.edges,
+          cached.readinessScore
+        );
+      }
+      return NextResponse.json({
+        ...cached,
+        source: "cached-demo",
+      } satisfies RerouteGraphResponse);
+    }
     return NextResponse.json(
-      { error: "Failed to re-route dependency graph. Try enabling Cached Demo Mode." },
+      { error: "Failed to re-route plan. Try enabling Sample Mode." },
       { status: 500 }
     );
   }

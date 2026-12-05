@@ -17,11 +17,14 @@ export interface AppUser {
   provider: "supabase" | "local";
 }
 
+export type AuthMode = "signin" | "signup";
+
 interface AuthContextValue {
   user: AppUser | null;
   isLoading: boolean;
   isAuthModalOpen: boolean;
-  openAuthModal: () => void;
+  authMode: AuthMode;
+  openAuthModal: (mode?: AuthMode) => void;
   closeAuthModal: () => void;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (
@@ -29,6 +32,7 @@ interface AuthContextValue {
     email: string,
     password: string
   ) => Promise<{ error?: string; notice?: string }>;
+  signInWithGoogle: () => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
 }
 
@@ -36,10 +40,12 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   isLoading: false,
   isAuthModalOpen: false,
+  authMode: "signin",
   openAuthModal: () => {},
   closeAuthModal: () => {},
   signIn: async () => ({}),
   signUp: async () => ({}),
+  signInWithGoogle: async () => ({}),
   signOut: async () => {},
 });
 
@@ -56,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode>("signin");
 
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -189,6 +196,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const signInWithGoogle = useCallback(async () => {
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseClient()!;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
+      });
+      // On success the browser redirects to Google, so there is nothing else to do.
+      return error ? { error: error.message } : {};
+    }
+
+    // No Supabase keys yet: mirror the local email fallback with a demo session.
+    const localUser: AppUser = {
+      id: `local-${Date.now().toString(36)}`,
+      email: "demo.user@gmail.com",
+      name: "Demo User",
+      provider: "local",
+    };
+    window.localStorage.setItem(LOCAL_AUTH_KEY, JSON.stringify(localUser));
+    setUser(localUser);
+    setIsAuthModalOpen(false);
+    return {};
+  }, []);
+
   const signOut = useCallback(async () => {
     const supabase = getSupabaseClient();
     if (supabase) {
@@ -204,10 +235,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         isLoading,
         isAuthModalOpen,
-        openAuthModal: () => setIsAuthModalOpen(true),
+        authMode,
+        // Called as onClick={openAuthModal} in places, so only accept the literal "signup".
+        openAuthModal: (mode) => {
+          setAuthMode(mode === "signup" ? "signup" : "signin");
+          setIsAuthModalOpen(true);
+        },
         closeAuthModal: () => setIsAuthModalOpen(false),
         signIn,
         signUp,
+        signInWithGoogle,
         signOut,
       }}
     >

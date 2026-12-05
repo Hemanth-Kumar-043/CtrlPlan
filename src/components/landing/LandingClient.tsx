@@ -20,6 +20,9 @@ import DotGrid from "@/components/react-bits/DotGrid";
 import SpotlightCard from "@/components/react-bits/SpotlightCard";
 import DecryptedText from "@/components/react-bits/DecryptedText";
 import CountUp from "@/components/react-bits/CountUp";
+import { IntroReveal } from "@/components/landing/IntroReveal";
+import { ScrollStory } from "@/components/landing/ScrollStory";
+import { GetStarted } from "@/components/landing/GetStarted";
 
 export function LandingClient() {
   const router = useRouter();
@@ -84,7 +87,7 @@ export function LandingClient() {
   return (
     <div className="relative min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-[#050814] dark:text-slate-100">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-slate-800/70 dark:bg-[#050814]/85">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-slate-800/70 dark:bg-[#050814]/85">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-600 text-white shadow-sm dark:border dark:border-sky-400/40 dark:bg-sky-500/15 dark:text-sky-300">
@@ -101,6 +104,12 @@ export function LandingClient() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <a
+              href="#planner"
+              className="hidden rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-sky-700 sm:inline-flex dark:text-slate-300 dark:hover:text-sky-300"
+            >
+              Start planning
+            </a>
             <button
               type="button"
               onClick={() => setDemoMode((prev) => !prev)}
@@ -120,8 +129,42 @@ export function LandingClient() {
         </div>
       </header>
 
-      {/* Hero Section with Interactive DotGrid Background */}
-      <section className="relative overflow-hidden border-b border-slate-200/80 dark:border-slate-800/70">
+      {/* Giant wordmark that zooms away to reveal the site */}
+      <IntroReveal>
+        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/90 px-4 py-1.5 text-xs font-medium text-sky-700 shadow-xs backdrop-blur-md dark:border-sky-500/35 dark:bg-slate-950/90 dark:text-sky-300">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500 dark:bg-sky-400" />
+          Guided Life &amp; Paperwork Planner
+        </div>
+        <h1 className="mx-auto max-w-4xl text-4xl leading-[1.1] font-extrabold tracking-tight text-slate-900 sm:text-6xl lg:text-7xl dark:text-white">
+          Navigate complex paperwork{" "}
+          <span className="bg-gradient-to-r from-sky-600 via-cyan-600 to-emerald-600 bg-clip-text text-transparent dark:from-sky-400 dark:via-cyan-300 dark:to-emerald-400">
+            one clear step at a time.
+          </span>
+        </h1>
+        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
+          {PROJECT_TAGLINE}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <a
+            href="#get-started"
+            className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+          >
+            Get started free <ArrowRight className="h-4 w-4" />
+          </a>
+          <a
+            href="#story"
+            className="inline-flex items-center rounded-xl border border-slate-300 bg-white/80 px-6 py-3 text-sm font-semibold text-slate-700 backdrop-blur transition hover:border-sky-400 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-200"
+          >
+            See how it works
+          </a>
+        </div>
+      </IntroReveal>
+
+      <ScrollStory />
+      <GetStarted />
+
+      {/* Planner: the working tool (was the hero) */}
+      <section id="planner" className="relative scroll-mt-16 overflow-hidden border-t border-b border-slate-200/80 dark:border-slate-800/70">
         <div className="pointer-events-none absolute inset-0 z-0 opacity-65 dark:opacity-75">
           <DotGrid
             dotSize={4}
@@ -154,15 +197,9 @@ export function LandingClient() {
           </div>
 
           <div className="text-center">
-            <h1 className="mx-auto max-w-3xl text-4xl leading-[1.1] font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
-              Navigate complex paperwork{" "}
-              <span className="bg-gradient-to-r from-sky-600 via-cyan-600 to-emerald-600 bg-clip-text text-transparent dark:from-sky-400 dark:via-cyan-300 dark:to-emerald-400">
-                one clear step at a time.
-              </span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
-              {PROJECT_TAGLINE}
-            </p>
+            <h2 className="mx-auto max-w-3xl text-3xl leading-[1.15] font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+              Try it now. Tell us what you need to get done.
+            </h2>
           </div>
 
           {/* Plain-Language Life-Event Input */}

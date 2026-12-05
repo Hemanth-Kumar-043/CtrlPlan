@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Lock, Mail, User, X } from "lucide-react";
 import { PROJECT_NAME } from "@/lib/constants";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { GoogleIcon } from "@/components/auth/GoogleIcon";
 
 export function AuthModal() {
-  const { isAuthModalOpen, closeAuthModal, signIn, signUp } = useAuth();
+  const { isAuthModalOpen, authMode, closeAuthModal, signIn, signUp, signInWithGoogle } =
+    useAuth();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -15,7 +17,27 @@ export function AuthModal() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Open on whichever tab the button asked for (Log in vs Sign up).
+  useEffect(() => {
+    if (isAuthModalOpen) {
+      setMode(authMode);
+      setError(null);
+      setNotice(null);
+    }
+  }, [isAuthModalOpen, authMode]);
+
   if (!isAuthModalOpen) return null;
+
+  const handleGoogle = async () => {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await signInWithGoogle();
+      if (res.error) setError(res.error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +119,22 @@ export function AuthModal() {
           >
             Create Account
           </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleGoogle()}
+          disabled={isSubmitting}
+          className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-xs transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:bg-slate-800"
+        >
+          <GoogleIcon className="h-4 w-4" />
+          {mode === "signin" ? "Sign in with Google" : "Sign up with Google"}
+        </button>
+
+        <div className="my-4 flex items-center gap-3 text-[11px] font-medium text-slate-400">
+          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+          or use your email
+          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">

@@ -62,3 +62,7 @@ export const QUICK_BLOCKER_CHIPS = [
   "Hospital hasn't provided an itemized final bill",
   "Landlord hasn't signed a rental agreement yet",
 ];
+
+// Optional product video for the "How it works" section.
+// Drop an MP4 into /public/media and set src (e.g. "/media/tour.mp4"); leave "" to show the built-in animated visuals only.
+export const TOUR_VIDEO = { src: "", poster: "" };
