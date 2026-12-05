@@ -13,7 +13,11 @@ import {
   cacheWorkflowLocally,
   loadWorkflowLocally,
 } from "@/lib/storage/sessionWorkflow";
-import { WorkspaceHeader } from "@/components/workspace/WorkspaceHeader";
+import {
+  WorkspaceHeader,
+  type WorkspaceViewMode,
+} from "@/components/workspace/WorkspaceHeader";
+import { StepAccordionList } from "@/components/workspace/StepAccordionList";
 import { DependencyCanvas } from "@/components/workspace/DependencyCanvas";
 import { NodeActionDrawer } from "@/components/workspace/NodeActionDrawer";
 import { BlockerModal } from "@/components/workspace/BlockerModal";
@@ -31,7 +35,12 @@ export function WorkspaceClient({
 }: WorkspaceClientProps) {
   const [workflow, setWorkflow] = useState<WorkflowData | null>(initialWorkflow);
   const [demoMode, setDemoMode] = useState<boolean>(initialDemoMode);
+  const [viewMode, setViewMode] = useState<WorkspaceViewMode>("steps");
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [openStepIds, setOpenStepIds] = useState<string[]>(() => {
+    const firstReady = initialWorkflow?.nodes.find((n) => n.status === "ready");
+    return firstReady ? [firstReady.id] : [];
+  });
   const [blockerTargetId, setBlockerTargetId] = useState<string | null>(null);
   const [isRerouting, setIsRerouting] = useState(false);
   const [injectedNodeIds, setInjectedNodeIds] = useState<string[]>([]);
@@ -40,7 +49,7 @@ export function WorkspaceClient({
     initialWorkflow?.readinessScore ?? 0
   );
   const [statusBannerText, setStatusBannerText] = useState<string>(
-    "Click any ready step to mark it done or view its checklist"
+    "Mark each ready step done to automatically unlock and open the next step"
   );
   const [toast, setToast] = useState<{
     tone: "info" | "success" | "recovery";
@@ -66,6 +75,8 @@ export function WorkspaceClient({
     const cached = loadWorkflowLocally(workflowId);
     if (cached) {
       setWorkflow(cached);
+      const firstReady = cached.nodes.find((n) => n.status === "ready");
+      if (firstReady) setOpenStepIds([firstReady.id]);
       return;
     }
 
@@ -73,6 +84,8 @@ export function WorkspaceClient({
     if (fallback) {
       setWorkflow(fallback);
       setDemoMode(true);
+      const firstReady = fallback.nodes.find((n) => n.status === "ready");
+      if (firstReady) setOpenStepIds([firstReady.id]);
     }
   }, [workflow, workflowId]);
 
@@ -85,6 +98,14 @@ export function WorkspaceClient({
     () => workflow?.nodes.find((n) => n.id === blockerTargetId) ?? null,
     [workflow, blockerTargetId]
   );
+
+  const handleToggleStep = useCallback((nodeId: string) => {
+    setOpenStepIds((prev) =>
+      prev.includes(nodeId)
+        ? prev.filter((id) => id !== nodeId)
+        : [...prev, nodeId]
+    );
+  }, []);
 
   const handleCompleteNode = useCallback(
     (nodeId: string) => {
@@ -107,20 +128,45 @@ export function WorkspaceClient({
       cacheWorkflowLocally(updated);
       setNewlyUnlockedIds(result.newlyUnlockedIds);
 
+      // Collapse the completed step and auto-open the next unlocked or remaining ready step!
+      setOpenStepIds((prev) => {
+        const withoutCompleted = prev.filter((id) => id !== nodeId);
+        if (result.newlyUnlockedIds.length > 0) {
+          return Array.from(
+            new Set([...withoutCompleted, ...result.newlyUnlockedIds])
+          );
+        }
+        const nextReady = result.nodes.find(
+          (n) => n.status === "ready" && n.id !== nodeId
+        );
+        if (nextReady) {
+          return Array.from(new Set([...withoutCompleted, nextReady.id]));
+        }
+        return withoutCompleted;
+      });
+
       if (result.newlyUnlockedIds.length > 0) {
         const names = result.nodes
           .filter((n) => result.newlyUnlockedIds.includes(n.id))
           .map((n) => n.label)
           .join(", ");
         setStatusBannerText(
-          `Unlocked ${result.newlyUnlockedIds.length} next step(s) · Progress ${result.readinessScore}%`
+          `Unlocked & opened next step · Progress ${result.readinessScore}%`
         );
-        showToast("success", `Completed "${target.label}" → Ready next: ${names}`);
+        showToast("success", `Done with "${target.label}" → Now open: ${names}`);
       } else {
+        const remainingReady = result.nodes.find((n) => n.status === "ready");
         setStatusBannerText(
-          `Step marked done · Progress ${result.readinessScore}%`
+          remainingReady
+            ? `Step done · Opened "${remainingReady.label}" (${result.readinessScore}%)`
+            : `All steps completed! Progress ${result.readinessScore}%`
         );
-        showToast("success", `Marked "${target.label}" as done.`);
+        showToast(
+          "success",
+          remainingReady
+            ? `Marked "${target.label}" done → Next up: ${remainingReady.label}`
+            : `All steps in your plan are complete!`
+        );
       }
 
       if (!demoMode) {
@@ -141,7 +187,7 @@ export function WorkspaceClient({
     async (nodeId: string, reason: string) => {
       if (!workflow) return;
       setIsRerouting(true);
-      setStatusBannerText("Finding alternate steps to get you unstuck...");
+      setStatusBannerText("Finding alternate backup steps to get you unstuck...");
 
       try {
         const res = await fetch("/api/graph/reroute", {
@@ -182,8 +228,17 @@ export function WorkspaceClient({
         setInjectedNodeIds(data.injectedNodeIds);
         setNewlyUnlockedIds([]);
         setBlockerTargetId(null);
+
+        // Auto-open the first newly added ready backup step!
+        const firstReadyRecovery = data.nodes.find(
+          (n) => data.injectedNodeIds.includes(n.id) && n.status === "ready"
+        );
+        if (firstReadyRecovery) {
+          setOpenStepIds([firstReadyRecovery.id]);
+        }
+
         setStatusBannerText(
-          `Added ${data.injectedNodeIds.length} backup step(s) to resolve your issue`
+          `Added ${data.injectedNodeIds.length} backup step(s) to get you unstuck`
         );
         showToast("recovery", data.explanation);
       } catch (err) {
@@ -221,6 +276,8 @@ export function WorkspaceClient({
     setInjectedNodeIds([]);
     setNewlyUnlockedIds([]);
     setSelectedNodeId(null);
+    const firstReady = fresh.nodes.find((n) => n.status === "ready");
+    setOpenStepIds(firstReady ? [firstReady.id] : []);
     setStatusBannerText("Plan reset to the starting steps");
     showToast("info", "Your plan has been reset.");
   }, [workflow, workflowId, showToast]);
@@ -242,7 +299,13 @@ export function WorkspaceClient({
   const readinessScore = calculateReadinessScore(workflow.nodes);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-50 dark:bg-[#050814]">
+    <div
+      className={
+        viewMode === "map"
+          ? "flex h-screen w-screen flex-col overflow-hidden bg-slate-50 dark:bg-[#050814]"
+          : "flex min-h-screen flex-col bg-slate-50 dark:bg-[#050814]"
+      }
+    >
       <WorkspaceHeader
         title={workflow.title}
         completedCount={completedCount}
@@ -251,7 +314,9 @@ export function WorkspaceClient({
         prevReadinessScore={prevReadiness}
         estimatedDaysSaved={workflow.estimatedDaysSaved}
         demoMode={demoMode}
+        viewMode={viewMode}
         statusBannerText={statusBannerText}
+        onChangeViewMode={setViewMode}
         onToggleDemoMode={() => {
           const next = !demoMode;
           setDemoMode(next);
@@ -265,49 +330,70 @@ export function WorkspaceClient({
         onResetWorkflow={handleResetWorkflow}
       />
 
-      <main className="relative flex-1 overflow-hidden">
-        <DependencyCanvas
-          nodes={workflow.nodes}
-          edges={workflow.edges}
-          selectedNodeId={selectedNodeId}
-          injectedNodeIds={injectedNodeIds}
-          newlyUnlockedIds={newlyUnlockedIds}
-          onCompleteNode={handleCompleteNode}
-          onReportBlocker={(id) => setBlockerTargetId(id)}
-          onSelectNode={setSelectedNodeId}
-        />
+      {/* Toast Notification */}
+      {toast && (
+        <div className="pointer-events-auto fixed bottom-6 left-1/2 z-50 flex max-w-xl -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 text-xs font-medium text-slate-800 shadow-2xl backdrop-blur-md dark:border-slate-700/90 dark:bg-slate-900/95 dark:text-slate-100">
+          {toast.tone === "success" && (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 dark:text-emerald-400" />
+          )}
+          {toast.tone === "recovery" && (
+            <Compass className="h-4 w-4 shrink-0 text-amber-500 dark:text-amber-400" />
+          )}
+          {toast.tone === "info" && (
+            <Info className="h-4 w-4 shrink-0 text-sky-500 dark:text-sky-400" />
+          )}
+          <span className="leading-snug">{toast.message}</span>
+        </div>
+      )}
 
-        {toast && (
-          <div className="pointer-events-auto absolute top-4 left-1/2 z-30 flex max-w-xl -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white/95 px-4 py-2.5 text-xs font-medium text-slate-800 shadow-xl backdrop-blur-md dark:border-slate-700/90 dark:bg-slate-900/95 dark:text-slate-100">
-            {toast.tone === "success" && (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 dark:text-emerald-400" />
-            )}
-            {toast.tone === "recovery" && (
-              <Compass className="h-4 w-4 shrink-0 text-amber-500 dark:text-amber-400" />
-            )}
-            {toast.tone === "info" && (
-              <Info className="h-4 w-4 shrink-0 text-sky-500 dark:text-sky-400" />
-            )}
-            <span className="leading-snug">{toast.message}</span>
-          </div>
-        )}
+      {/* Default View: Scrollable Webpage with Auto-Opening Step Dropdowns */}
+      {viewMode === "steps" ? (
+        <main className="flex-1 pb-20">
+          <StepAccordionList
+            nodes={workflow.nodes}
+            edges={workflow.edges}
+            demoMode={demoMode}
+            openStepIds={openStepIds}
+            injectedNodeIds={injectedNodeIds}
+            newlyUnlockedIds={newlyUnlockedIds}
+            onToggleStep={handleToggleStep}
+            onCompleteNode={handleCompleteNode}
+            onReportBlocker={(id) => setBlockerTargetId(id)}
+            onTriggerBlockerFromAudit={handleTriggerBlockerFromAudit}
+          />
+        </main>
+      ) : (
+        /* Optional Visual Map View */
+        <main className="relative flex-1 overflow-hidden">
+          <DependencyCanvas
+            nodes={workflow.nodes}
+            edges={workflow.edges}
+            selectedNodeId={selectedNodeId}
+            injectedNodeIds={injectedNodeIds}
+            newlyUnlockedIds={newlyUnlockedIds}
+            onCompleteNode={handleCompleteNode}
+            onReportBlocker={(id) => setBlockerTargetId(id)}
+            onSelectNode={setSelectedNodeId}
+          />
 
-        <NodeActionDrawer
-          node={selectedNode}
-          demoMode={demoMode}
-          onClose={() => setSelectedNodeId(null)}
-          onComplete={handleCompleteNode}
-          onReportBlocker={(id) => setBlockerTargetId(id)}
-          onTriggerBlockerFromAudit={handleTriggerBlockerFromAudit}
-        />
+          <NodeActionDrawer
+            node={selectedNode}
+            demoMode={demoMode}
+            onClose={() => setSelectedNodeId(null)}
+            onComplete={handleCompleteNode}
+            onReportBlocker={(id) => setBlockerTargetId(id)}
+            onTriggerBlockerFromAudit={handleTriggerBlockerFromAudit}
+          />
+        </main>
+      )}
 
-        <BlockerModal
-          node={blockerNode}
-          isSubmitting={isRerouting}
-          onClose={() => setBlockerTargetId(null)}
-          onSubmit={handleSubmitBlocker}
-        />
-      </main>
+      {/* Alternate Path / Stuck Modal */}
+      <BlockerModal
+        node={blockerNode}
+        isSubmitting={isRerouting}
+        onClose={() => setBlockerTargetId(null)}
+        onSubmit={handleSubmitBlocker}
+      />
     </div>
   );
 }

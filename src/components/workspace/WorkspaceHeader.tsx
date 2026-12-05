@@ -6,6 +6,8 @@ import {
   CalendarCheck,
   Compass,
   Gauge,
+  ListChecks,
+  Network,
   RotateCcw,
   Zap,
 } from "lucide-react";
@@ -13,6 +15,8 @@ import { PROJECT_NAME } from "@/lib/constants";
 import { ThemeAndAuthControls } from "@/components/layout/ThemeAndAuthControls";
 import CountUp from "@/components/react-bits/CountUp";
 import DecryptedText from "@/components/react-bits/DecryptedText";
+
+export type WorkspaceViewMode = "steps" | "map";
 
 interface WorkspaceHeaderProps {
   title: string;
@@ -22,7 +26,9 @@ interface WorkspaceHeaderProps {
   prevReadinessScore: number;
   estimatedDaysSaved: number;
   demoMode: boolean;
+  viewMode: WorkspaceViewMode;
   statusBannerText: string;
+  onChangeViewMode: (mode: WorkspaceViewMode) => void;
   onToggleDemoMode: () => void;
   onResetWorkflow: () => void;
 }
@@ -35,12 +41,14 @@ export function WorkspaceHeader({
   prevReadinessScore,
   estimatedDaysSaved,
   demoMode,
+  viewMode,
   statusBannerText,
+  onChangeViewMode,
   onToggleDemoMode,
   onResetWorkflow,
 }: WorkspaceHeaderProps) {
   return (
-    <header className="z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-xl transition-colors duration-200 lg:px-6 dark:border-slate-800/90 dark:bg-slate-950/95">
+    <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-xl transition-colors duration-200 lg:px-6 dark:border-slate-800/90 dark:bg-slate-950/95">
       {/* Left: Back + Brand + Plan Title */}
       <div className="flex min-w-0 items-center gap-3">
         <Link
@@ -79,8 +87,36 @@ export function WorkspaceHeader({
         </div>
       </div>
 
-      {/* Right: Progress + Time Saved + Mode + Theme + Auth */}
+      {/* Right: View Switcher + Progress + Mode + Theme + Auth */}
       <div className="flex flex-wrap items-center gap-2">
+        {/* Step Dropdowns vs Visual Map View Switcher */}
+        <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-800 dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={() => onChangeViewMode("steps")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+              viewMode === "steps"
+                ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
+                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
+          >
+            <ListChecks className="h-3.5 w-3.5" />
+            Steps
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeViewMode("map")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+              viewMode === "map"
+                ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
+                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
+          >
+            <Network className="h-3.5 w-3.5" />
+            Map
+          </button>
+        </div>
+
         {/* Progress % */}
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
           <Gauge className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
