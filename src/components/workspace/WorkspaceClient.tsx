@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, GitBranch, Info, Loader2 } from "lucide-react";
+import { CheckCircle2, Compass, Info, Loader2 } from "lucide-react";
 import type { RerouteGraphResponse, WorkflowData } from "@/types/graph";
 import { getDemoWorkflowByKeyOrId } from "@/lib/demo/presets";
 import {
@@ -40,7 +40,7 @@ export function WorkspaceClient({
     initialWorkflow?.readinessScore ?? 0
   );
   const [statusBannerText, setStatusBannerText] = useState<string>(
-    "STATE-LOCKED DEPENDENCY ENGINE ACTIVE"
+    "Click any ready step to mark it done or view its checklist"
   );
   const [toast, setToast] = useState<{
     tone: "info" | "success" | "recovery";
@@ -57,7 +57,6 @@ export function WorkspaceClient({
     []
   );
 
-  // Hydrate from sessionStorage or fallback preset if server couldn't find local-only workflow
   useEffect(() => {
     if (workflow) {
       cacheWorkflowLocally(workflow);
@@ -114,17 +113,16 @@ export function WorkspaceClient({
           .map((n) => n.label)
           .join(", ");
         setStatusBannerText(
-          `UNLOCKED ${result.newlyUnlockedIds.length} DOWNSTREAM NODE(S) · READINESS ${result.readinessScore}%`
+          `Unlocked ${result.newlyUnlockedIds.length} next step(s) · Progress ${result.readinessScore}%`
         );
-        showToast("success", `Completed "${target.label}" → Unlocked: ${names}`);
+        showToast("success", `Completed "${target.label}" → Ready next: ${names}`);
       } else {
         setStatusBannerText(
-          `STEP VERIFIED · READINESS SCORE ${result.readinessScore}%`
+          `Step marked done · Progress ${result.readinessScore}%`
         );
-        showToast("success", `Verified "${target.label}".`);
+        showToast("success", `Marked "${target.label}" as done.`);
       }
 
-      // Background persistence to Supabase if Live AI / UUID workflow
       if (!demoMode) {
         fetch(`/api/workflows/${workflow.id}/nodes/${nodeId}`, {
           method: "PATCH",
@@ -133,9 +131,7 @@ export function WorkspaceClient({
             nodes: workflow.nodes,
             edges: workflow.edges,
           }),
-        }).catch(() => {
-          // Non-blocking sync
-        });
+        }).catch(() => {});
       }
     },
     [workflow, demoMode, showToast]
@@ -145,7 +141,7 @@ export function WorkspaceClient({
     async (nodeId: string, reason: string) => {
       if (!workflow) return;
       setIsRerouting(true);
-      setStatusBannerText("RE-ROUTING DEPENDENCY GRAPH WITH LEGAL RECOVERY PATH...");
+      setStatusBannerText("Finding alternate steps to get you unstuck...");
 
       try {
         const res = await fetch("/api/graph/reroute", {
@@ -166,7 +162,7 @@ export function WorkspaceClient({
         };
 
         if (!res.ok) {
-          throw new Error(data.error || "Failed to re-route graph.");
+          throw new Error(data.error || "Could not update your plan.");
         }
 
         const prevScore = workflow.readinessScore;
@@ -187,15 +183,15 @@ export function WorkspaceClient({
         setNewlyUnlockedIds([]);
         setBlockerTargetId(null);
         setStatusBannerText(
-          `INJECTED ${data.injectedNodeIds.length} RECOVERY STEP(S) · EDGES RE-WIRED`
+          `Added ${data.injectedNodeIds.length} backup step(s) to resolve your issue`
         );
         showToast("recovery", data.explanation);
       } catch (err) {
         showToast(
           "info",
-          err instanceof Error ? err.message : "Could not re-route graph."
+          err instanceof Error ? err.message : "Could not update plan."
         );
-        setStatusBannerText("RE-ROUTE PAUSED — RETRY OR ENABLE CACHED DEMO");
+        setStatusBannerText("Please try again or switch to Sample Mode");
       } finally {
         setIsRerouting(false);
       }
@@ -225,18 +221,16 @@ export function WorkspaceClient({
     setInjectedNodeIds([]);
     setNewlyUnlockedIds([]);
     setSelectedNodeId(null);
-    setStatusBannerText("WORKFLOW RESET TO CLEAN INITIAL DAG");
-    showToast("info", "Workflow state reset to initial prerequisites.");
+    setStatusBannerText("Plan reset to the starting steps");
+    showToast("info", "Your plan has been reset.");
   }, [workflow, workflowId, showToast]);
 
   if (!workflow) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#050814] text-slate-300">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900 px-5 py-4">
-          <Loader2 className="h-5 w-5 animate-spin text-sky-400" />
-          <span className="text-sm font-medium">
-            Hydrating State-Aware Dependency Graph...
-          </span>
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-700 dark:bg-[#050814] dark:text-slate-300">
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <Loader2 className="h-5 w-5 animate-spin text-sky-500" />
+          <span className="text-sm font-medium">Loading your action plan...</span>
         </div>
       </div>
     );
@@ -248,7 +242,7 @@ export function WorkspaceClient({
   const readinessScore = calculateReadinessScore(workflow.nodes);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#050814]">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-50 dark:bg-[#050814]">
       <WorkspaceHeader
         title={workflow.title}
         completedCount={completedCount}
@@ -264,14 +258,13 @@ export function WorkspaceClient({
           showToast(
             "info",
             next
-              ? "Cached Demo Mode enabled — zero-latency fixtures active for stage demos."
-              : "Live AI Mode enabled — calls Gemini 2.5 Flash & Supabase."
+              ? "Instant Sample Mode enabled — works smoothly even without internet."
+              : "Live AI Mode enabled — personalized plans & live document checks."
           );
         }}
         onResetWorkflow={handleResetWorkflow}
       />
 
-      {/* Interactive DAG Canvas Region */}
       <main className="relative flex-1 overflow-hidden">
         <DependencyCanvas
           nodes={workflow.nodes}
@@ -284,23 +277,21 @@ export function WorkspaceClient({
           onSelectNode={setSelectedNodeId}
         />
 
-        {/* Floating Live Toast Banner */}
         {toast && (
-          <div className="pointer-events-auto absolute top-4 left-1/2 z-30 flex max-w-xl -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-slate-700/90 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md">
+          <div className="pointer-events-auto absolute top-4 left-1/2 z-30 flex max-w-xl -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white/95 px-4 py-2.5 text-xs font-medium text-slate-800 shadow-xl backdrop-blur-md dark:border-slate-700/90 dark:bg-slate-900/95 dark:text-slate-100">
             {toast.tone === "success" && (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 dark:text-emerald-400" />
             )}
             {toast.tone === "recovery" && (
-              <GitBranch className="h-4 w-4 shrink-0 text-amber-400" />
+              <Compass className="h-4 w-4 shrink-0 text-amber-500 dark:text-amber-400" />
             )}
             {toast.tone === "info" && (
-              <Info className="h-4 w-4 shrink-0 text-sky-400" />
+              <Info className="h-4 w-4 shrink-0 text-sky-500 dark:text-sky-400" />
             )}
             <span className="leading-snug">{toast.message}</span>
           </div>
         )}
 
-        {/* Side Action & Vision Audit Drawer */}
         <NodeActionDrawer
           node={selectedNode}
           demoMode={demoMode}
@@ -310,7 +301,6 @@ export function WorkspaceClient({
           onTriggerBlockerFromAudit={handleTriggerBlockerFromAudit}
         />
 
-        {/* Blocker Report & Re-Route Modal */}
         <BlockerModal
           node={blockerNode}
           isSubmitting={isRerouting}

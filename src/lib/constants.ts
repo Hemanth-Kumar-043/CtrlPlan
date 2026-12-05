@@ -1,17 +1,12 @@
 import type { NodeStatus } from "@/types/graph";
 
-/**
- * Single-source project title placeholder for Team ZEROTH (HackBites 4.0).
- * Swap this string once your final product name is decided to update UI headers,
- * HTML metadata, and pre-drafted letter signatures automatically.
- */
-export const PROJECT_NAME = "[PROJECT_NAME]";
+export const PROJECT_NAME = "CtrlPlan";
 
 export const PROJECT_TAGLINE =
-  "State-Aware Civic Dependency Orchestrator — Convert tangled public service workflows into verified, self-healing execution graphs.";
+  "Turn complex paperwork, benefits, and life transitions into clear, step-by-step action plans.";
 
 export const MAX_AUDIT_FILES = 2;
-export const MAX_AUDIT_FILE_BYTES = 4 * 1024 * 1024; // 4 MB per file (Vercel-safe)
+export const MAX_AUDIT_FILE_BYTES = 4 * 1024 * 1024; // 4 MB per file
 
 export const STATUS_META: Record<
   NodeStatus,
@@ -24,39 +19,46 @@ export const STATUS_META: Record<
   }
 > = {
   locked: {
-    label: "Locked",
-    badgeClass: "bg-slate-800/90 text-slate-300 border-slate-700",
-    borderClass: "border-slate-700/80",
-    bgClass: "bg-slate-900/85",
-    dotClass: "bg-slate-500",
+    label: "Waiting",
+    badgeClass:
+      "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/90 dark:text-slate-300 dark:border-slate-700",
+    borderClass: "border-slate-200 dark:border-slate-700/80",
+    bgClass: "bg-white/95 dark:bg-slate-900/85",
+    dotClass: "bg-slate-400 dark:bg-slate-500",
   },
   ready: {
     label: "Ready",
-    badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/40",
-    borderClass: "border-sky-400/80 shadow-[0_0_24px_rgba(56,189,248,0.18)]",
-    bgClass: "bg-slate-900/95",
-    dotClass: "bg-sky-400",
+    badgeClass:
+      "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-400/40",
+    borderClass:
+      "border-sky-400 shadow-[0_8px_28px_rgba(14,165,233,0.14)] dark:border-sky-400/80 dark:shadow-[0_0_24px_rgba(56,189,248,0.18)]",
+    bgClass: "bg-white dark:bg-slate-900/95",
+    dotClass: "bg-sky-500 dark:bg-sky-400",
   },
   completed: {
-    label: "Completed",
-    badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/40",
-    borderClass: "border-emerald-400/80 shadow-[0_0_22px_rgba(52,211,153,0.16)]",
-    bgClass: "bg-slate-900/95",
-    dotClass: "bg-emerald-400",
+    label: "Done",
+    badgeClass:
+      "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/40",
+    borderClass:
+      "border-emerald-400 shadow-[0_8px_24px_rgba(16,185,129,0.12)] dark:border-emerald-400/80 dark:shadow-[0_0_22px_rgba(52,211,153,0.16)]",
+    bgClass: "bg-white dark:bg-slate-900/95",
+    dotClass: "bg-emerald-500 dark:bg-emerald-400",
   },
   blocked: {
-    label: "Blocked",
-    badgeClass: "bg-rose-500/15 text-rose-300 border-rose-400/45",
-    borderClass: "border-rose-500/90 shadow-[0_0_26px_rgba(244,63,94,0.25)]",
-    bgClass: "bg-slate-950/95",
+    label: "Needs Fix",
+    badgeClass:
+      "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-400/45",
+    borderClass:
+      "border-rose-400 shadow-[0_8px_24px_rgba(244,63,94,0.16)] dark:border-rose-500/90 dark:shadow-[0_0_26px_rgba(244,63,94,0.25)]",
+    bgClass: "bg-white dark:bg-slate-950/95",
     dotClass: "bg-rose-500",
   },
 };
 
 export const QUICK_BLOCKER_CHIPS = [
-  "Unstamped discharge summary",
-  "Missing local address proof",
-  "Name spelling mismatch on Aadhaar vs certificate",
-  "Hospital refused itemized final bill breakdown",
-  "Landlord declined notarized rent agreement",
+  "Discharge summary is missing the hospital stamp",
+  "I don't have local address proof yet",
+  "My name is spelled differently on two documents",
+  "Hospital hasn't provided an itemized final bill",
+  "Landlord hasn't signed a rental agreement yet",
 ];

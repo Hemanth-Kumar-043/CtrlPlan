@@ -17,12 +17,16 @@ import "@xyflow/react/dist/style.css";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import type { GraphEdge, GraphNode } from "@/types/graph";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import {
   CivicNodeCard,
   type CivicFlowNode,
   type CivicNodeData,
 } from "@/components/workspace/CivicNodeCard";
-import { DependencyEdge, type CivicFlowEdge } from "@/components/workspace/DependencyEdge";
+import {
+  DependencyEdge,
+  type CivicFlowEdge,
+} from "@/components/workspace/DependencyEdge";
 
 gsap.registerPlugin(useGSAP);
 
@@ -57,6 +61,7 @@ function DependencyCanvasInner({
 }: DependencyCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { fitView } = useReactFlow();
+  const { theme } = useTheme();
 
   const injectedSet = useMemo(() => new Set(injectedNodeIds), [injectedNodeIds]);
   const unlockedSet = useMemo(() => new Set(newlyUnlockedIds), [newlyUnlockedIds]);
@@ -100,10 +105,10 @@ function DependencyCanvasInner({
         const isSatisfied = statusById.get(e.source) === "completed";
         const isRecovery = Boolean(e.isRecoveryEdge);
         const color = isRecovery
-          ? "#fbbf24"
+          ? "#f59e0b"
           : isSatisfied
-            ? "#34d399"
-            : "#64748b";
+            ? "#10b981"
+            : "#94a3b8";
 
         return {
           id: e.id,
@@ -127,7 +132,6 @@ function DependencyCanvasInner({
     [edges, statusById]
   );
 
-  // Re-fit viewport whenever graph structure grows (initial mount or recovery injection)
   useEffect(() => {
     const timer = setTimeout(() => {
       fitView({ padding: 0.22, duration: 500 });
@@ -135,7 +139,7 @@ function DependencyCanvasInner({
     return () => clearTimeout(timer);
   }, [nodes.length, injectedNodeIds, fitView]);
 
-  // GSAP stagger entrance animation for newly injected recovery nodes
+  // Smooth GSAP stagger entrance for newly added backup steps
   useGSAP(
     () => {
       if (injectedNodeIds.length === 0 || !containerRef.current) return;
@@ -165,14 +169,14 @@ function DependencyCanvasInner({
     <div
       ref={containerRef}
       data-lenis-prevent
-      className="relative h-full w-full bg-[#050814]"
+      className="relative h-full w-full bg-slate-50 transition-colors duration-200 dark:bg-[#050814]"
     >
       <ReactFlow
         nodes={rfNodes}
         edges={rfEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        colorMode="dark"
+        colorMode={theme}
         fitView
         fitViewOptions={{ padding: 0.22 }}
         minZoom={0.35}
@@ -184,47 +188,51 @@ function DependencyCanvasInner({
           variant={BackgroundVariant.Dots}
           gap={24}
           size={1.25}
-          color="#1e293b"
+          color={theme === "dark" ? "#1e293b" : "#cbd5e1"}
         />
         <Controls position="bottom-left" showInteractive={false} />
         <MiniMap
           position="bottom-right"
           pannable
           zoomable
-          maskColor="rgba(5, 8, 20, 0.72)"
+          maskColor={
+            theme === "dark"
+              ? "rgba(5, 8, 20, 0.72)"
+              : "rgba(241, 245, 249, 0.72)"
+          }
           nodeColor={(node) => {
             const g = (node.data as CivicNodeData | undefined)?.graphNode;
-            if (!g) return "#475569";
-            if (g.status === "completed") return "#34d399";
+            if (!g) return "#94a3b8";
+            if (g.status === "completed") return "#10b981";
             if (g.status === "blocked") return "#f43f5e";
-            if (g.isRecoveryNode) return "#fbbf24";
-            if (g.status === "ready") return "#38bdf8";
-            return "#475569";
+            if (g.isRecoveryNode) return "#f59e0b";
+            if (g.status === "ready") return "#0ea5e9";
+            return "#94a3b8";
           }}
         />
       </ReactFlow>
 
-      {/* Bottom Legend Overlay */}
-      <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-4 rounded-full border border-slate-800/90 bg-slate-950/90 px-4 py-1.5 text-[11px] font-medium text-slate-300 shadow-xl backdrop-blur-md md:flex">
+      {/* Plain-Language Legend */}
+      <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-4 rounded-full border border-slate-200 bg-white/95 px-4 py-1.5 text-[11px] font-medium text-slate-600 shadow-lg backdrop-blur-md md:flex dark:border-slate-800/90 dark:bg-slate-950/90 dark:text-slate-300">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-sky-400" />
+          <span className="h-2 w-2 rounded-full bg-sky-500 dark:bg-sky-400" />
           Ready
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-slate-500" />
-          Locked
+          <span className="h-2 w-2 rounded-full bg-slate-400 dark:bg-slate-500" />
+          Waiting
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          Completed
+          <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+          Done
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-rose-500" />
-          Blocked
+          Needs Fix
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-amber-400" />
-          Recovery Path
+          Backup Step
         </span>
       </div>
     </div>

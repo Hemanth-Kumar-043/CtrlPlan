@@ -1,64 +1,81 @@
 @import "tailwindcss";
 
-:root {
-  --background: #050814;
-  --foreground: #f1f5f9;
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-html,
+html {
+  font-family: var(--font-sans);
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom subtle scrollbars for side drawer & letter preview */
+/* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.4);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(71, 85, 105, 0.7);
+  background: rgba(148, 163, 184, 0.45);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.95);
+  background: rgba(100, 116, 139, 0.75);
 }
 
-/* React Flow crisp high-contrast dark theme overrides */
+/* React Flow controls & minimap theme styling */
 .react-flow__controls {
-  background: rgba(15, 23, 42, 0.92) !important;
-  border: 1px solid rgba(51, 65, 85, 0.85) !important;
   border-radius: 12px !important;
   overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12) !important;
+}
+
+.dark .react-flow__controls {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 1px solid rgba(51, 65, 85, 0.85) !important;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
 }
 
-.react-flow__controls-button {
+.dark .react-flow__controls-button {
   background: transparent !important;
   border-bottom: 1px solid rgba(51, 65, 85, 0.65) !important;
   color: #cbd5e1 !important;
   fill: #cbd5e1 !important;
 }
 
-.react-flow__controls-button:hover {
+.dark .react-flow__controls-button:hover {
   background: rgba(56, 189, 248, 0.14) !important;
   color: #38bdf8 !important;
   fill: #38bdf8 !important;
 }
 
 .react-flow__minimap {
+  border-radius: 12px !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+}
+
+.dark .react-flow__minimap {
   background: rgba(9, 13, 28, 0.92) !important;
   border: 1px solid rgba(51, 65, 85, 0.85) !important;
-  border-radius: 12px !important;
 }
 
 .react-flow__attribution {

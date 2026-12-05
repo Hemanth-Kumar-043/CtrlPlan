@@ -1,6 +1,6 @@
 import type { WorkflowData } from "@/types/graph";
 
-const STORAGE_PREFIX = "zeroth_workflow_";
+const STORAGE_PREFIX = "ctrlplan_plan_";
 
 export function cacheWorkflowLocally(workflow: WorkflowData): void {
   if (typeof window === "undefined") return;

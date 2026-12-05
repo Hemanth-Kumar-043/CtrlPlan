@@ -1,6 +1,6 @@
 -- =============================================================================
--- Team ZEROTH · HackBites 4.0 ([PROJECT_NAME])
--- Supabase Postgres Migration: workflows, graph_nodes, graph_edges
+-- CtrlPlan — Supabase Postgres Schema
+-- Tables: workflows, graph_nodes, graph_edges
 -- Run this script once in Supabase SQL Editor.
 -- =============================================================================
 
@@ -75,7 +75,7 @@ create trigger trg_graph_nodes_updated_at
   before update on public.graph_nodes
   for each row execute function public.set_updated_at();
 
--- Hackathon RLS policies (public anon read/write for 24h demo; scope to auth.uid() post-hackathon)
+-- Public access policies (tighten to auth.uid() when enforcing per-user ownership)
 alter table public.workflows enable row level security;
 alter table public.graph_nodes enable row level security;
 alter table public.graph_edges enable row level security;

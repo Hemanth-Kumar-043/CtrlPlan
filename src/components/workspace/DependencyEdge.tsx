@@ -41,10 +41,10 @@ export function DependencyEdge({
   const isSatisfied = Boolean(data?.isSatisfied);
 
   const strokeColor = isRecovery
-    ? "#fbbf24"
+    ? "#f59e0b"
     : isSatisfied
-      ? "#34d399"
-      : "#475569";
+      ? "#10b981"
+      : "#94a3b8";
 
   return (
     <>
@@ -66,12 +66,12 @@ export function DependencyEdge({
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
               pointerEvents: "none",
             }}
-            className={`max-w-[175px] truncate rounded-full border px-2 py-0.5 text-[10px] font-medium shadow-sm backdrop-blur-md ${
+            className={`max-w-[180px] truncate rounded-full border px-2.5 py-0.5 text-[10px] font-medium shadow-xs backdrop-blur-md ${
               isRecovery
-                ? "border-amber-400/50 bg-amber-950/90 text-amber-200"
+                ? "border-amber-300 bg-amber-50/95 text-amber-800 dark:border-amber-400/50 dark:bg-amber-950/90 dark:text-amber-200"
                 : isSatisfied
-                  ? "border-emerald-500/40 bg-emerald-950/85 text-emerald-200"
-                  : "border-slate-700/80 bg-slate-900/90 text-slate-300"
+                  ? "border-emerald-300 bg-emerald-50/95 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-950/85 dark:text-emerald-200"
+                  : "border-slate-200 bg-white/95 text-slate-600 dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-slate-300"
             }`}
           >
             {data.reason}

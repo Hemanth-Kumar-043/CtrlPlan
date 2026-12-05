@@ -37,7 +37,7 @@ export const DEMO_PRESET_CARDS: DemoPresetMeta[] = [
       "My father was just discharged from a Bengaluru hospital after emergency surgery. We need to recover reimbursement through our private TPA insurance, claim Karnataka Ayushman Bharat Arogya Karnataka (AB-ArK) state health support, and reconcile employer medical benefits.",
     estDaysSaved: 19,
     nodeCount: 7,
-    highlightTags: ["Discharge Seal", "TPA Claim", "AB-ArK Co-Benefit", "Vision Audit"],
+    highlightTags: ["Discharge Seal", "Insurance Claim", "State Benefits", "Document Check"],
   },
   {
     presetKey: "bengaluru-relocation",
@@ -500,7 +500,7 @@ export function getCachedReroute(params: {
       },
     ];
     explanation =
-      "Injected a 2-step MRD Stamp & TPA Corrigendum recovery sub-graph ahead of the blocked step to prevent IRDAI claim rejection.";
+      "Added 2 backup steps to get your hospital seal & covering note so your claim won't be rejected.";
   } else if (lower.includes("address") || lower.includes("rent") || lower.includes("landlord")) {
     const r1Id = `rec-pg-notary-${suffix}`;
     const r2Id = `rec-gazetted-cert-${suffix}`;
@@ -556,7 +556,7 @@ export function getCachedReroute(params: {
       },
     ];
     explanation =
-      "Re-routed around missing local address proof by injecting an Employer/PG Declaration + UIDAI Gazetted Officer Certificate recovery path.";
+      "Added 2 alternate address proof steps (Employer/PG letter + Gazetted Officer certificate) so you can keep moving.";
   } else {
     const r1Id = `rec-affidavit-${suffix}`;
     const r2Id = `rec-grievance-${suffix}`;
@@ -611,7 +611,7 @@ export function getCachedReroute(params: {
         isRecoveryEdge: true,
       },
     ];
-    explanation = `Synthesized a 2-step legal affidavit & nodal clearance recovery sub-graph to resolve: "${blockerReason}".`;
+    explanation = `Added 2 backup steps (notarized declaration + officer memo) to help resolve: "${blockerReason}".`;
   }
 
   const merged = applyRecoverySubgraph({
@@ -678,7 +678,7 @@ export function getCachedAuditResult(
       },
     ],
     recommendedActions: [
-      "Trigger 'Report Blocker' on this node with 'Name spelling mismatch on Aadhaar vs certificate' to inject a 1-day Notarized One-and-Same-Person Affidavit recovery step.",
+      "Click 'Stuck?' on this step to automatically add a 1-day Notarized Affidavit step to your plan.",
       "Request the issuing desk to expand 'Rohan K.' to 'Rohan Kumar' or attach a signed corrigendum slip.",
       "Attach an e-Stamped local rent agreement or HR bonafide letter to bridge the 560038 vs 560034 Bengaluru PIN difference.",
     ],
