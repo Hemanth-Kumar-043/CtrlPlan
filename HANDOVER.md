@@ -123,3 +123,35 @@ Verified: `tsc --noEmit` clean, `next build` passes, headless-browser checks of 
 **Fix: "permission denied for table workflows"** (Supabase 42501). The API roles lacked table privileges. Run the `grant ...` block at the end of `supabase/schema.sql` once in the Supabase SQL editor. The dashboard now logs this as a warning and falls back to locally saved plans instead of showing the error overlay.
 
 **Replay button:** now replays the whole intro (fullscreen with sound, then docks back into the hero slot). Before, it only jumped the looping hero clip back to 0:00, which looked like nothing happened. The hero loop re-mutes itself after docking, and the intro has its own mute button next to Skip.
+
+---
+
+## 8. v2.2 changes
+
+### Easier and cheaper alternative on every step
+- New optional `alternative` on `GraphNode` (`title`, `details`, `savings`, `effort`). Shown as a green **"Easier & cheaper way"** card in the step list and the map drawer (`AlternativeCard.tsx`).
+- Live plans: Gemini is now asked for one per step (`schemas.ts`, generate prompt rule 4). Demo plans: hand-written for all 14 preset steps (`DEMO_ALTERNATIVES` in `presets.ts`). Amounts are deliberately approximate and the card says to confirm on the official site.
+- **Run the new migration** (end of `supabase/schema.sql`): `alter table graph_nodes add column if not exists alternative jsonb`. Without it the app still works; the insert retries without the column, so plans save but alternatives are not persisted.
+
+### Stop, exactly where it is
+| Where | Stop does |
+|---|---|
+| Planner (landing and dashboard) | Red **Stop** next to Create. Aborts the request; the server checks `req.signal.aborted` and neither saves the plan nor returns a fallback plan. Nothing navigates |
+| Chat | **Stop** bar while thinking or speaking. Aborts the Gemini call (`abortSignal`), silences speech, adds a "Stopped." note that is not sent to the model |
+| Microphone | **Stop** freezes the transcript at exactly what was heard; late engine results are dropped. During translation it becomes **Cancel** and discards |
+| Reading aloud | `speechSynthesis.cancel()`: immediate |
+| Plan translation | **Stop** cancels the request and returns to the original text |
+
+### Voice agent: speech to text, translation, read-aloud
+- Languages: English, Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Bengali (`lib/voice/languages.ts`). One shared choice (`VoiceProvider`, remembered in localStorage) used everywhere.
+- **Speech to text** (`useSpeechToText`): browser Web Speech API (Chrome, Edge, Safari; free, live). If unavailable (e.g. Firefox) it records with MediaRecorder and transcribes through `POST /api/voice/transcribe` (Gemini audio). Planner dictation is continuous (press Stop); chat is single-utterance (sends when you pause).
+- **Planner**: speak in any language; it is translated to English into the box (the original is shown under it) because plan generation and the "silly input" gate work on English.
+- **Translate plan** (workspace toolbar): `POST /api/translate`, batched, cached per language, only missing strings are requested. Letters/templates are intentionally NOT translated (they go to offices in official wording); the blocker text you typed is also left alone.
+- **Listen**: per step, and "Listen to next step". If the plan is not translated yet it translates first, then reads. If the device has no voice for that language it says so instead of reading Kannada with an English voice.
+- **Chat**: ask by voice (auto-sends), replies come back in your language (`language` param on `/api/chat`), optional read-aloud toggle.
+
+### Notes
+- Translation and Gemini transcription need `GEMINI_API_KEY`; without it `/api/translate` returns the original text (`source: "offline"`) and the UI says so.
+- Privacy: Chrome and Edge send dictation audio to their own speech service. Document files are still never stored by CtrlPlan.
+- Read-aloud quality depends on voices installed on the user's device (Hindi is common; Kannada/Telugu may need installing in OS speech settings).
+- Verified in headless Chromium with a mocked microphone and mocked translation: exact-stop transcript, Hindi to English, stop during generation (request aborted, no navigation), translate/restore, no-voice fallback, chat voice auto-send and Stop. Not verified with a real microphone, real voices or a live Gemini key.

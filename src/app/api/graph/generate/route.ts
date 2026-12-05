@@ -81,7 +81,7 @@ Rules:
 1. Build a real branching DAG with 2 parallel starting root nodes (zero incoming edges), intermediate verification/pre-flight nodes, and converging downstream institutional filings. NEVER output a flat 1-2-3 linear list.
 2. Every node must specify realistic Indian government/civic departments (e.g., Hospital MRD, TPA Desk, Karnataka Seva Sindhu, UIDAI SSUP, BBMP, Bank KYC), exact required documents, realistic turnaround days, and a complete copy-pasteable formal application letter/template.
 3. Edges MUST be strictly acyclic and reference exact node IDs from nodes[].
-4. If the input is gibberish, a joke, abusive, or is NOT a genuine life/civic/paperwork situation, set isValidRequest=false, give a one-sentence rejectionReason, and return empty nodes and edges. Otherwise set isValidRequest=true.`;
+4. For EVERY node also give an "alternative": a genuinely easier and/or cheaper way to finish that same step (official online portal, DigiLocker, e-sign, free government helpline or camp instead of an agent or repeat office visit). State the saving in rupees ("about", never fake precision) or "Free". Never suggest anything unofficial or illegal.\n5. If the input is gibberish, a joke, abusive, or is NOT a genuine life/civic/paperwork situation, set isValidRequest=false, give a one-sentence rejectionReason, and return empty nodes and edges. Otherwise set isValidRequest=true.`;
 
     const result = await ai.models.generateContent({
       model: GEMINI_MODEL,
@@ -90,8 +90,14 @@ Rules:
         responseMimeType: "application/json",
         responseSchema: generateGraphSchema,
         temperature: 0.15,
+        abortSignal: req.signal,
       },
     });
+
+    // The user pressed Stop: do not save or return anything.
+    if (req.signal.aborted) {
+      return new NextResponse(null, { status: 499 });
+    }
 
     const rawText = result.text?.trim();
     if (!rawText) {
@@ -127,6 +133,7 @@ Rules:
       requiredDocs: Array.isArray(n.requiredDocs) ? n.requiredDocs : [],
       estDays: Math.max(1, Number(n.estDays) || 1),
       draftedTemplate: n.draftedTemplate || "",
+      alternative: n.alternative?.title ? n.alternative : undefined,
       position: { x: 0, y: 0 },
     }));
 
@@ -160,6 +167,10 @@ Rules:
 
     return NextResponse.json(response);
   } catch (error) {
+    // Stopped by the user: end quietly. No fallback plan, nothing persisted.
+    if (req.signal.aborted) {
+      return new NextResponse(null, { status: 499 });
+    }
     console.error("[API /api/graph/generate] Error:", error);
 
     // Graceful resilience fallback so a hackathon demo never crashes on stage

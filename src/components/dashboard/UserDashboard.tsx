@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,9 +10,12 @@ import {
   FolderKanban,
   Loader2,
   Sparkles,
+  Square,
   Unlock,
 } from "lucide-react";
 import type { GenerateGraphResponse } from "@/types/graph";
+import { useVoiceLanguage } from "@/components/providers/VoiceProvider";
+import { VoiceDictation } from "@/components/voice/VoiceDictation";
 import { DEMO_PRESET_CARDS } from "@/lib/demo/presets";
 import { cacheWorkflowLocally } from "@/lib/storage/sessionWorkflow";
 import {
@@ -57,6 +60,9 @@ export function UserDashboard() {
   const router = useRouter();
   const { user } = useAuth();
   const { theme } = useTheme();
+  const { language } = useVoiceLanguage();
+  const abortRef = useRef<AbortController | null>(null);
+  const [heard, setHeard] = useState<{ original: string; lang: string } | null>(null);
 
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
@@ -80,13 +86,17 @@ export function UserDashboard() {
     if (isGenerating || !user) return;
     setError(null);
     setIsGenerating(true);
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
     try {
       const res = await fetch("/api/graph/generate", {
         method: "POST",
+        signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: promptText, presetKey, userId: user.id }),
       });
       const data = (await res.json()) as GenerateGraphResponse & { error?: string };
+      if (ctrl.signal.aborted) return;
       if (!res.ok || !data.workflow) {
         throw new Error(data.error || "Could not create your action plan.");
       }
@@ -95,9 +105,18 @@ export function UserDashboard() {
       const query = data.source === "cached-demo" ? "?demo=1" : "";
       router.push(`/workspace/${data.workflow.id}${query}`);
     } catch (err) {
+      // Stopped by the user: nothing was saved and the UI is already reset.
+      if (ctrl.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
       setIsGenerating(false);
     }
+  };
+
+  /** Stop right now: cancel the request (the server saves nothing) and go back to idle. */
+  const stopGenerating = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsGenerating(false);
   };
 
   const totalPlans = plans?.length ?? 0;
@@ -140,19 +159,32 @@ export function UserDashboard() {
           </h1>
 
           <div className="mt-8 rounded-2xl border border-slate-200 bg-white/95 p-3 text-left shadow-xl shadow-slate-900/5 backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-950/90">
-            <label
-              htmlFor="dash-goal"
-              className="mb-1.5 block px-1 text-xs font-semibold text-slate-600 dark:text-slate-400"
-            >
-              Describe your goal or life transition
-            </label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
+              <label
+                htmlFor="dash-goal"
+                className="text-xs font-semibold text-slate-600 dark:text-slate-400"
+              >
+                Describe your goal or life transition
+              </label>
+              <VoiceDictation
+                translateTo="English"
+                disabled={isGenerating}
+                onTranscript={(text, meta) => {
+                  setPrompt((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                  setHeard(meta.translated ? { original: meta.original, lang: language.native } : null);
+                }}
+              />
+            </div>
             <div className="flex flex-col gap-3 sm:flex-row">
               <textarea
                 id="dash-goal"
                 rows={2}
                 value={prompt}
                 disabled={isGenerating}
-                onChange={(e) => setPrompt(e.target.value)}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                  setHeard(null);
+                }}
                 onKeyDown={(e) => {
                   // Enter submits; Shift+Enter inserts a newline
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -179,7 +211,21 @@ export function UserDashboard() {
                   </>
                 )}
               </button>
+              {isGenerating && (
+                <button
+                  type="button"
+                  onClick={stopGenerating}
+                  className="inline-flex h-12 shrink-0 items-center justify-center gap-2 self-end rounded-xl border border-rose-300 bg-rose-50 px-5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-400/50 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" /> Stop
+                </button>
+              )}
             </div>
+            {heard && (
+              <p className="mt-2 px-1 text-[11px] text-slate-500 dark:text-slate-400">
+                You said ({heard.lang}): <span className="italic">{heard.original}</span>. Translated to English above; edit it if needed.
+              </p>
+            )}
             {error && (
               <p className="mt-2 px-1 text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>
             )}

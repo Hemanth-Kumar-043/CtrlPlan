@@ -11,6 +11,19 @@ export interface GraphPosition {
  * Shared Node Contract (Priority 1 Foundation Lock)
  * Used across Member 1 (React Flow UI), Member 2 (Gemini APIs), and Member 3 (Supabase & Unlock Engine).
  */
+/**
+ * A cheaper / easier way to get the same step done (online instead of in person,
+ * free official portal instead of an agent, etc.). Optional on every node.
+ */
+export interface StepAlternative {
+  title: string;
+  details: string;
+  /** e.g. "Saves about ₹500 in agent fees" */
+  savings: string;
+  /** e.g. "No office visit needed" */
+  effort: string;
+}
+
 export interface GraphNode {
   id: string;
   label: string;
@@ -23,6 +36,7 @@ export interface GraphNode {
   position: GraphPosition;
   isRecoveryNode?: boolean;
   blockerReason?: string;
+  alternative?: StepAlternative;
 }
 
 /**

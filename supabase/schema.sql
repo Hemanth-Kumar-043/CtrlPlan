@@ -109,3 +109,9 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.workflows   to anon, authenticated;
 grant select, insert, update, delete on public.graph_nodes to anon, authenticated;
 grant select, insert, update, delete on public.graph_edges to anon, authenticated;
+
+-- -----------------------------------------------------------------------------
+-- v2.2: easier / cheaper alternative per step (stored as JSON). Safe to re-run.
+-- The app still works without this column; alternatives just won't persist.
+-- -----------------------------------------------------------------------------
+alter table public.graph_nodes add column if not exists alternative jsonb;

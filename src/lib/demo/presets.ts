@@ -2,6 +2,7 @@ import type {
   AuditResult,
   GraphEdge,
   GraphNode,
+  StepAlternative,
   WorkflowData,
 } from "@/types/graph";
 import { PROJECT_NAME } from "@/lib/constants";
@@ -53,6 +54,116 @@ export const DEMO_PRESET_CARDS: DemoPresetMeta[] = [
     highlightTags: ["e-Stamp Lease", "Aadhaar SSUP", "Seva Sindhu", "Bank KYC"],
   },
 ];
+
+
+/**
+ * Easier / cheaper ways to finish each demo step. Amounts are deliberately approximate;
+ * the UI tells users to verify fees on the official site.
+ */
+const DEMO_ALTERNATIVES: Record<string, StepAlternative> = {
+  "hosp-discharge-pack": {
+    title: "Ask for a digitally signed copy by email",
+    details:
+      "Most large hospitals can email a digitally signed discharge summary from the MRD or patient portal. Keep the stamped paper copy only for the final claim.",
+    savings: "Saves a trip and photocopy charges",
+    effort: "Often same day, no queue",
+  },
+  "hosp-itemized-bill": {
+    title: "Download bills from the hospital portal or app",
+    details:
+      "Use the billing portal or app to download the itemised final bill and pharmacy invoices instead of waiting at the billing counter for duplicates.",
+    savings: "Skips duplicate-copy charges some hospitals levy",
+    effort: "No counter queue",
+  },
+  "hosp-icd-audit": {
+    title: "Use the TPA's free pre-check, not a claims agent",
+    details:
+      "Ask the TPA helpdesk to confirm the diagnosis and procedure codes match your bill before you file. Paid claim agents usually take a share of the claim for the same check.",
+    savings: "Saves agent fees (often a % of the claim)",
+    effort: "One phone call",
+  },
+  "hosp-tpa-filing": {
+    title: "File on the TPA / insurer app or portal",
+    details:
+      "Upload scans of the documents through the insurer's official app or portal and track the claim online, instead of couriering originals.",
+    savings: "Saves courier cost and transit days",
+    effort: "No courier or branch visit",
+  },
+  "hosp-abark-state": {
+    title: "Use the hospital's Arogya Mitra desk",
+    details:
+      "Network hospitals have an Arogya Mitra help desk that handles the state-scheme paperwork. It is free; avoid anyone who charges to process it.",
+    savings: "Free at the hospital desk",
+    effort: "Handled alongside discharge",
+  },
+  "hosp-employer-buffer": {
+    title: "Submit through the employer HR portal",
+    details:
+      "Upload the same scanned documents to your HR or benefits portal, or email HR one combined PDF, rather than submitting paper forms.",
+    savings: "Saves printing and courier",
+    effort: "One combined PDF",
+  },
+  "hosp-final-tax": {
+    title: "Download statements online and keep them in DigiLocker",
+    details:
+      "Get the settlement letters and premium receipts from the insurer's portal and store them in DigiLocker so Section 80D proof is ready at filing time.",
+    savings: "Free",
+    effort: "No paper trail to keep",
+  },
+  "blr-rent-estamp": {
+    title: "Buy the e-stamp on the official Karnataka portal",
+    details:
+      "Use the state's official e-stamping and registration services directly instead of a stamp vendor or agent who adds a markup.",
+    savings: "Saves vendor or agent markup",
+    effort: "Done from home",
+  },
+  "blr-hr-bonafide": {
+    title: "Ask HR for a digitally signed letter",
+    details:
+      "A digitally signed bonafide or address letter sent by email is accepted by most banks and portals, with no printing or office stamp run.",
+    savings: "Free",
+    effort: "Usually same day",
+  },
+  "blr-doc-preflight": {
+    title: "Run the free Document Auditor and use DigiLocker copies",
+    details:
+      "Check your documents with CtrlPlan's auditor, and pull verified copies from DigiLocker, instead of paying a print shop to review them.",
+    savings: "Free",
+    effort: "A few minutes",
+  },
+  "blr-aadhaar-ssup": {
+    title: "Update your address online on myAadhaar",
+    details:
+      "Use the official UIDAI self-service portal with your rent agreement instead of visiting an enrolment centre. Check the current fee on uidai.gov.in.",
+    savings: "Saves a centre visit (small or no fee, verify on uidai.gov.in)",
+    effort: "No queue",
+  },
+  "blr-bank-kyc": {
+    title: "Use the bank's Video KYC or net-banking update",
+    details:
+      "Most banks let you update address and convert to a salary account through Video KYC or net banking, with no branch visit.",
+    savings: "Saves a branch trip",
+    effort: "About 15 minutes online",
+  },
+  "blr-seva-sindhu": {
+    title: "Apply yourself on the Seva Sindhu portal",
+    details:
+      "Register and apply directly on the official portal or app rather than through a cyber café or agent who charges per application.",
+    savings: "Saves cyber café or agent fees",
+    effort: "Track status online",
+  },
+  "blr-civic-ready": {
+    title: "Keep everything in DigiLocker",
+    details:
+      "Store your agreement, Aadhaar, bank letter and certificates in DigiLocker so you can share verified copies instantly and carry no paper.",
+    savings: "Free",
+    effort: "No paper copies to carry",
+  },
+};
+
+function withAlternatives(nodes: GraphNode[]): GraphNode[] {
+  return nodes.map((n) => ({ ...n, alternative: DEMO_ALTERNATIVES[n.id] ?? n.alternative }));
+}
 
 function buildHospitalWorkflow(): WorkflowData {
   const rawNodes: GraphNode[] = [
@@ -215,7 +326,7 @@ function buildHospitalWorkflow(): WorkflowData {
     },
   ];
 
-  const evaluated = recomputeGraphStates(rawNodes, rawEdges);
+  const evaluated = recomputeGraphStates(withAlternatives(rawNodes), rawEdges);
   const laidOut = layoutGraphNodes(evaluated, rawEdges, "LR");
 
   return {
@@ -391,7 +502,7 @@ function buildBengaluruWorkflow(): WorkflowData {
     },
   ];
 
-  const evaluated = recomputeGraphStates(rawNodes, rawEdges);
+  const evaluated = recomputeGraphStates(withAlternatives(rawNodes), rawEdges);
   const laidOut = layoutGraphNodes(evaluated, rawEdges, "LR");
 
   return {

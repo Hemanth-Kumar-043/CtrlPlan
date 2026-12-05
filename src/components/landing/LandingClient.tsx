@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -8,12 +8,15 @@ import {
   Loader2,
   ShieldCheck,
   Sparkles,
+  Square,
   Zap,
 } from "lucide-react";
 import type { GenerateGraphResponse } from "@/types/graph";
 import { PROJECT_NAME, PROJECT_TAGLINE } from "@/lib/constants";
 import { DEMO_PRESET_CARDS } from "@/lib/demo/presets";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useVoiceLanguage } from "@/components/providers/VoiceProvider";
+import { VoiceDictation } from "@/components/voice/VoiceDictation";
 import { cacheWorkflowLocally } from "@/lib/storage/sessionWorkflow";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import DotGrid from "@/components/react-bits/DotGrid";
@@ -40,6 +43,17 @@ export function LandingClient() {
     "PLAN YOUR NEXT BIG MOVE WITH CLARITY"
   );
   const [error, setError] = useState<string | null>(null);
+  const [heard, setHeard] = useState<{ original: string; lang: string } | null>(null);
+  const { language } = useVoiceLanguage();
+  const abortRef = useRef<AbortController | null>(null);
+
+  /** Stop right now: cancel the request (the server saves nothing) and go back to idle. */
+  const stopGenerating = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsGenerating(false);
+    setStatusLine("PLAN YOUR NEXT BIG MOVE WITH CLARITY");
+  };
 
   const launchPlan = async (params: {
     promptText: string;
@@ -49,10 +63,13 @@ export function LandingClient() {
     setError(null);
     setIsGenerating(true);
     setStatusLine("BUILDING YOUR PERSONALIZED STEP-BY-STEP PLAN...");
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
 
     try {
       const res = await fetch("/api/graph/generate", {
         method: "POST",
+        signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: params.promptText,
@@ -65,6 +82,7 @@ export function LandingClient() {
         error?: string;
       };
 
+      if (ctrl.signal.aborted) return;
       if (!res.ok || !data.workflow) {
         throw new Error(data.error || "Could not create your action plan.");
       }
@@ -76,6 +94,8 @@ export function LandingClient() {
           : "";
       router.push(`/workspace/${data.workflow.id}${query}`);
     } catch (err) {
+      // Stopped by the user: the Stop handler already reset the UI. Show nothing.
+      if (ctrl.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
       setError(
         err instanceof Error ? err.message : "Something went wrong. Please try again."
       );
@@ -185,21 +205,39 @@ export function LandingClient() {
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex-1">
-                <label
-                  htmlFor="life-event-input"
-                  className="mb-1.5 block px-1 text-xs font-semibold text-slate-600 dark:text-slate-400"
-                >
-                  What do you need to get done?
-                </label>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
+                  <label
+                    htmlFor="life-event-input"
+                    className="text-xs font-semibold text-slate-600 dark:text-slate-400"
+                  >
+                    What do you need to get done?
+                  </label>
+                  <VoiceDictation
+                    translateTo="English"
+                    disabled={isGenerating}
+                    onTranscript={(text, meta) => {
+                      setPrompt((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                      setHeard(meta.translated ? { original: meta.original, lang: language.native } : null);
+                    }}
+                  />
+                </div>
                 <textarea
                   id="life-event-input"
                   rows={2}
                   disabled={isGenerating}
                   value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
+                  onChange={(e) => {
+                    setPrompt(e.target.value);
+                    setHeard(null);
+                  }}
                   placeholder='Example: "I was just discharged from the hospital and need to claim insurance reimbursement and state health benefits..."'
                   className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-sky-400"
                 />
+                {heard && (
+                  <p className="mt-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    You said ({heard.lang}): <span className="italic">{heard.original}</span>. Translated to English above; edit it if needed.
+                  </p>
+                )}
               </div>
 
               <button
@@ -219,6 +257,16 @@ export function LandingClient() {
                   </>
                 )}
               </button>
+              {isGenerating && (
+                <button
+                  type="button"
+                  onClick={stopGenerating}
+                  className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-400/50 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  Stop
+                </button>
+              )}
             </div>
 
             <div className="mt-3 flex items-center justify-between gap-3 px-1">

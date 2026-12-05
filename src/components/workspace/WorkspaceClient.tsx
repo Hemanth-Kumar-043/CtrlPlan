@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Compass, Info, Loader2 } from "lucide-react";
-import type { RerouteGraphResponse, WorkflowData } from "@/types/graph";
+import type { GraphNode, RerouteGraphResponse, WorkflowData } from "@/types/graph";
 import { getDemoWorkflowByKeyOrId } from "@/lib/demo/presets";
 import {
   calculateEstimatedDaysSaved,
@@ -22,6 +22,13 @@ import { DependencyCanvas } from "@/components/workspace/DependencyCanvas";
 import { NodeActionDrawer } from "@/components/workspace/NodeActionDrawer";
 import { BlockerModal } from "@/components/workspace/BlockerModal";
 import { WorkflowChatbot } from "@/components/chat/WorkflowChatbot";
+import { PlanVoiceBar } from "@/components/workspace/PlanVoiceBar";
+import { usePlanTranslation } from "@/components/workspace/usePlanTranslation";
+import { useVoiceLanguage } from "@/components/providers/VoiceProvider";
+import { nodeSpeechText } from "@/lib/voice/planText";
+import { speak, stopSpeaking, useSpeaking } from "@/lib/voice/speech";
+
+const NO_NODES: GraphNode[] = [];
 
 interface WorkspaceClientProps {
   workflowId: string;
@@ -90,14 +97,84 @@ export function WorkspaceClient({
     }
   }, [workflow, workflowId]);
 
+  // ---- Language: translate the plan + read it aloud -------------------------------
+  const { language } = useVoiceLanguage();
+  const speaking = useSpeaking();
+  const tr = usePlanTranslation(workflow?.title ?? "", workflow?.nodes ?? NO_NODES);
+  const [speakingNodeId, setSpeakingNodeId] = useState<string | null>(null);
+  const [pendingSpeakId, setPendingSpeakId] = useState<string | null>(null);
+
+  const doSpeak = useCallback(
+    (id: string) => {
+      const node = tr.displayNodes.find((n) => n.id === id);
+      if (!node) return;
+      const result = speak(nodeSpeechText(node), language.speech, () => setSpeakingNodeId(null));
+      if (result === "ok") setSpeakingNodeId(id);
+      else
+        showToast(
+          "info",
+          result === "no-voice"
+            ? `No ${language.name} voice is installed on this device. Add one in your system's speech settings.`
+            : "Reading aloud isn't supported in this browser."
+        );
+    },
+    [tr.displayNodes, language, showToast]
+  );
+
+  const speakNode = useCallback(
+    (id: string) => {
+      if (speaking && speakingNodeId === id) {
+        stopSpeaking();
+        setSpeakingNodeId(null);
+        return;
+      }
+      if (!tr.ready) {
+        // Read in the chosen language: translate first, then speak automatically.
+        setPendingSpeakId(id);
+        tr.enable();
+        return;
+      }
+      doSpeak(id);
+    },
+    [speaking, speakingNodeId, tr, doSpeak]
+  );
+
+  useEffect(() => {
+    if (pendingSpeakId && tr.ready) {
+      doSpeak(pendingSpeakId);
+      setPendingSpeakId(null);
+    } else if (pendingSpeakId && tr.error) {
+      setPendingSpeakId(null);
+    }
+  }, [pendingSpeakId, tr.ready, tr.error, doSpeak]);
+
+  // Changing language or leaving the page silences everything immediately.
+  useEffect(() => {
+    stopSpeaking();
+    setSpeakingNodeId(null);
+    setPendingSpeakId(null);
+  }, [language.code]);
+  useEffect(() => () => stopSpeaking(), []);
+
+  const handleListenNext = () => {
+    const next =
+      workflow?.nodes.find((n) => n.status === "ready") ??
+      workflow?.nodes.find((n) => n.status !== "completed");
+    if (!next) {
+      showToast("success", "Every step is already done.");
+      return;
+    }
+    speakNode(next.id);
+  };
+
   const selectedNode = useMemo(
-    () => workflow?.nodes.find((n) => n.id === selectedNodeId) ?? null,
-    [workflow, selectedNodeId]
+    () => tr.displayNodes.find((n) => n.id === selectedNodeId) ?? null,
+    [tr.displayNodes, selectedNodeId]
   );
 
   const blockerNode = useMemo(
-    () => workflow?.nodes.find((n) => n.id === blockerTargetId) ?? null,
-    [workflow, blockerTargetId]
+    () => tr.displayNodes.find((n) => n.id === blockerTargetId) ?? null,
+    [tr.displayNodes, blockerTargetId]
   );
 
   const handleToggleStep = useCallback((nodeId: string) => {
@@ -308,7 +385,7 @@ export function WorkspaceClient({
       }
     >
       <WorkspaceHeader
-        title={workflow.title}
+        title={tr.displayTitle}
         completedCount={completedCount}
         totalCount={workflow.nodes.length}
         readinessScore={readinessScore}
@@ -331,6 +408,25 @@ export function WorkspaceClient({
         onResetWorkflow={handleResetWorkflow}
       />
 
+      <PlanVoiceBar
+        translated={tr.active && !tr.loading}
+        translating={tr.loading}
+        error={tr.error}
+        speaking={speaking}
+        preparingSpeech={Boolean(pendingSpeakId)}
+        onTranslate={tr.enable}
+        onShowOriginal={tr.disable}
+        onStopTranslating={() => {
+          tr.stop();
+          setPendingSpeakId(null);
+        }}
+        onListenNext={handleListenNext}
+        onStopSpeaking={() => {
+          stopSpeaking();
+          setSpeakingNodeId(null);
+        }}
+      />
+
       {/* Toast Notification */}
       {toast && (
         <div className="pointer-events-auto fixed bottom-6 left-1/2 z-50 flex max-w-xl -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 text-xs font-medium text-slate-800 shadow-2xl backdrop-blur-md dark:border-slate-700/90 dark:bg-slate-900/95 dark:text-slate-100">
@@ -351,7 +447,9 @@ export function WorkspaceClient({
       {viewMode === "steps" ? (
         <main className="flex-1 pb-20">
           <StepAccordionList
-            nodes={workflow.nodes}
+            nodes={tr.displayNodes}
+            speakingNodeId={speaking ? speakingNodeId : null}
+            onSpeakNode={speakNode}
             edges={workflow.edges}
             demoMode={demoMode}
             openStepIds={openStepIds}
@@ -367,7 +465,7 @@ export function WorkspaceClient({
         /* Optional Visual Map View */
         <main className="relative flex-1 overflow-hidden">
           <DependencyCanvas
-            nodes={workflow.nodes}
+            nodes={tr.displayNodes}
             edges={workflow.edges}
             selectedNodeId={selectedNodeId}
             injectedNodeIds={injectedNodeIds}
@@ -379,6 +477,8 @@ export function WorkspaceClient({
 
           <NodeActionDrawer
             node={selectedNode}
+            speakingNodeId={speaking ? speakingNodeId : null}
+            onSpeakNode={speakNode}
             demoMode={demoMode}
             onClose={() => setSelectedNodeId(null)}
             onComplete={handleCompleteNode}

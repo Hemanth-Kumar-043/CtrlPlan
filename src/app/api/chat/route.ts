@@ -9,6 +9,8 @@ interface ChatTurn {
 
 interface ChatRequest {
   message: string;
+  /** Language the user speaks/reads, e.g. "Kannada". Reply is written in it. */
+  language?: string;
   history?: ChatTurn[];
   workflow?: {
     title: string;
@@ -71,6 +73,7 @@ export async function POST(req: Request) {
 Answer ONLY questions about this plan, its steps, required documents, and Indian government/insurance/banking paperwork it involves.
 Be concise (under 120 words), practical and friendly. Never claim to submit anything for the user. If unsure about a fee, deadline or rule, say it needs verification with the official office.
 If the question is unrelated, politely steer back to the plan.
+${body.language && body.language !== "English" ? `Reply ONLY in ${body.language} (the user may also write in it). Keep official document names in English in brackets.` : ""}
 
 ${planContext}`;
 
@@ -87,13 +90,15 @@ ${planContext}`;
     const result = await ai.models.generateContent({
       model: GEMINI_MODEL,
       contents,
-      config: { systemInstruction: system, temperature: 0.3 },
+      config: { systemInstruction: system, temperature: 0.3, abortSignal: req.signal },
     });
+    if (req.signal.aborted) return new NextResponse(null, { status: 499 });
 
     const reply = result.text?.trim();
     if (!reply) throw new Error("Empty response from Gemini.");
     return NextResponse.json({ reply, source: "gemini" });
   } catch (error) {
+    if (req.signal.aborted) return new NextResponse(null, { status: 499 });
     console.error("[API /api/chat] Error:", error);
     return NextResponse.json(
       { error: "The assistant is unavailable right now. Please try again in a moment." },

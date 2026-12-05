@@ -16,6 +16,8 @@ import type { GraphNode } from "@/types/graph";
 import { STATUS_META } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { DocumentAuditorPanel } from "@/components/audit/DocumentAuditorPanel";
+import { AlternativeCard } from "@/components/workspace/AlternativeCard";
+import { SpeakButton } from "@/components/voice/SpeakButton";
 
 interface NodeActionDrawerProps {
   node: GraphNode | null;
@@ -24,6 +26,8 @@ interface NodeActionDrawerProps {
   onComplete: (nodeId: string) => void;
   onReportBlocker: (nodeId: string) => void;
   onTriggerBlockerFromAudit: (nodeId: string, reason: string) => void;
+  onSpeakNode?: (nodeId: string) => void;
+  speakingNodeId?: string | null;
 }
 
 export function NodeActionDrawer({
@@ -33,6 +37,8 @@ export function NodeActionDrawer({
   onComplete,
   onReportBlocker,
   onTriggerBlockerFromAudit,
+  onSpeakNode,
+  speakingNodeId,
 }: NodeActionDrawerProps) {
   const [copied, setCopied] = useState(false);
   const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
@@ -96,6 +102,9 @@ export function NodeActionDrawer({
         <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
           {node.description}
         </p>
+        {onSpeakNode && (
+          <SpeakButton speaking={speakingNodeId === node.id} onClick={() => onSpeakNode(node.id)} />
+        )}
 
         {/* Quick Actions */}
         <div className="flex items-center gap-2.5">
@@ -172,6 +181,8 @@ export function NodeActionDrawer({
             })}
           </ul>
         </section>
+
+        {node.alternative && <AlternativeCard alternative={node.alternative} />}
 
         {/* Ready-to-Use Application Letter */}
         <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">

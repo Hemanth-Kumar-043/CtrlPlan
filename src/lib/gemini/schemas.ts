@@ -58,6 +58,18 @@ export const generateGraphSchema = {
             type: Type.STRING,
             description: "Complete, ready-to-copy formal Indian institutional application letter or checklist with [PLACEHOLDER] tokens.",
           },
+          alternative: {
+            type: Type.OBJECT,
+            description:
+              "A genuinely easier AND/OR cheaper way to complete this same step (e.g. official online portal or DigiLocker instead of an in-person visit or paid agent). Omit nothing: always provide one.",
+            properties: {
+              title: { type: Type.STRING, description: "Short name of the alternative (3-7 words)." },
+              details: { type: Type.STRING, description: "1-2 sentences on how to do it this way." },
+              savings: { type: Type.STRING, description: "Money saved, in rupees, with 'about' when approximate. Say 'Free' if no cost." },
+              effort: { type: Type.STRING, description: "Effort or time saved, e.g. 'No office visit needed'." },
+            },
+            required: ["title", "details", "savings", "effort"],
+          },
         },
         required: [
           "id",

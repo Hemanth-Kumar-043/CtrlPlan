@@ -20,6 +20,8 @@ import type { GraphEdge, GraphNode } from "@/types/graph";
 import { STATUS_META } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { DocumentAuditorPanel } from "@/components/audit/DocumentAuditorPanel";
+import { AlternativeCard } from "@/components/workspace/AlternativeCard";
+import { SpeakButton } from "@/components/voice/SpeakButton";
 
 gsap.registerPlugin(useGSAP);
 
@@ -34,6 +36,9 @@ interface StepAccordionListProps {
   onCompleteNode: (nodeId: string) => void;
   onReportBlocker: (nodeId: string) => void;
   onTriggerBlockerFromAudit: (nodeId: string, reason: string) => void;
+  /** Read a step aloud (undefined hides the Listen button). */
+  onSpeakNode?: (nodeId: string) => void;
+  speakingNodeId?: string | null;
 }
 
 /**
@@ -111,6 +116,8 @@ export function StepAccordionList({
   onCompleteNode,
   onReportBlocker,
   onTriggerBlockerFromAudit,
+  onSpeakNode,
+  speakingNodeId,
 }: StepAccordionListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
@@ -383,6 +390,14 @@ export function StepAccordionList({
               {/* Expanded Dropdown Panel */}
               {isOpen && (
                 <div className="border-t border-slate-200/80 bg-slate-50/40 px-5 py-5 dark:border-slate-800 dark:bg-slate-950/35">
+                  {onSpeakNode && (
+                    <div className="mb-3 flex justify-end">
+                      <SpeakButton
+                        speaking={speakingNodeId === step.id}
+                        onClick={() => onSpeakNode(step.id)}
+                      />
+                    </div>
+                  )}
                   <p className="mb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     {step.description}
                   </p>
@@ -398,6 +413,12 @@ export function StepAccordionList({
                         </strong>
                         . Once you mark {pendingParents.length === 1 ? "that step" : "those steps"} done, this step will unlock automatically.
                       </span>
+                    </div>
+                  )}
+
+                  {step.alternative && (
+                    <div className="mb-5">
+                      <AlternativeCard alternative={step.alternative} />
                     </div>
                   )}
 

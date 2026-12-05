@@ -8,6 +8,26 @@ import {
 
 let cachedClient: SupabaseClient | null = null;
 
+/**
+ * Insert graph_nodes rows. If the optional `alternative` column has not been migrated yet,
+ * retry without it so the plan still saves (alternatives then only live in the session copy).
+ */
+async function insertNodeRows(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+  rows: Record<string, unknown>[]
+) {
+  const first = await supabase.from("graph_nodes").insert(rows);
+  if (first.error && /alternative/i.test(first.error.message)) {
+    console.warn(
+      "[Supabase] graph_nodes.alternative column missing; run the v2.2 migration in supabase/schema.sql. Saving without it."
+    );
+    return supabase
+      .from("graph_nodes")
+      .insert(rows.map(({ alternative: _alt, ...rest }) => rest));
+  }
+  return first;
+}
+
 export function isSupabaseConfigured(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -74,13 +94,12 @@ export async function saveWorkflowToSupabase(
         drafted_template: n.draftedTemplate,
         is_recovery_node: Boolean(n.isRecoveryNode),
         blocker_reason: n.blockerReason ?? null,
+        alternative: n.alternative ?? null,
         position_x: n.position.x,
         position_y: n.position.y,
       }));
 
-      const { error: nodesErr } = await supabase
-        .from("graph_nodes")
-        .insert(nodeRows);
+      const { error: nodesErr } = await insertNodeRows(supabase, nodeRows);
       if (nodesErr) {
         console.error("[Supabase] graph_nodes insert error:", nodesErr.message);
       }
@@ -144,6 +163,7 @@ export async function getWorkflowFromSupabase(
       draftedTemplate: (row.drafted_template as string) || "",
       isRecoveryNode: Boolean(row.is_recovery_node),
       blockerReason: row.blocker_reason ?? undefined,
+      alternative: row.alternative ?? undefined,
       position: {
         x: Number(row.position_x ?? 0),
         y: Number(row.position_y ?? 0),
@@ -207,7 +227,8 @@ export async function syncWorkflowGraphToSupabase(
     await supabase.from("graph_nodes").delete().eq("workflow_id", workflowId);
 
     if (nodes.length > 0) {
-      await supabase.from("graph_nodes").insert(
+      await insertNodeRows(
+        supabase,
         nodes.map((n) => ({
           workflow_id: workflowId,
           node_key: n.id,
@@ -220,6 +241,7 @@ export async function syncWorkflowGraphToSupabase(
           drafted_template: n.draftedTemplate,
           is_recovery_node: Boolean(n.isRecoveryNode),
           blocker_reason: n.blockerReason ?? null,
+          alternative: n.alternative ?? null,
           position_x: n.position.x,
           position_y: n.position.y,
         }))
