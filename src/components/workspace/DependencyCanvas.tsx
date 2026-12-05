@@ -1,0 +1,240 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import {
+  Background,
+  BackgroundVariant,
+  Controls,
+  MarkerType,
+  MiniMap,
+  ReactFlow,
+  ReactFlowProvider,
+  useReactFlow,
+  type EdgeTypes,
+  type NodeTypes,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import type { GraphEdge, GraphNode } from "@/types/graph";
+import {
+  CivicNodeCard,
+  type CivicFlowNode,
+  type CivicNodeData,
+} from "@/components/workspace/CivicNodeCard";
+import { DependencyEdge, type CivicFlowEdge } from "@/components/workspace/DependencyEdge";
+
+gsap.registerPlugin(useGSAP);
+
+interface DependencyCanvasProps {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  selectedNodeId: string | null;
+  injectedNodeIds: string[];
+  newlyUnlockedIds: string[];
+  onCompleteNode: (nodeId: string) => void;
+  onReportBlocker: (nodeId: string) => void;
+  onSelectNode: (nodeId: string | null) => void;
+}
+
+const nodeTypes: NodeTypes = {
+  civicNode: CivicNodeCard,
+};
+
+const edgeTypes: EdgeTypes = {
+  civicEdge: DependencyEdge,
+};
+
+function DependencyCanvasInner({
+  nodes,
+  edges,
+  selectedNodeId,
+  injectedNodeIds,
+  newlyUnlockedIds,
+  onCompleteNode,
+  onReportBlocker,
+  onSelectNode,
+}: DependencyCanvasProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { fitView } = useReactFlow();
+
+  const injectedSet = useMemo(() => new Set(injectedNodeIds), [injectedNodeIds]);
+  const unlockedSet = useMemo(() => new Set(newlyUnlockedIds), [newlyUnlockedIds]);
+
+  const statusById = useMemo(
+    () => new Map(nodes.map((n) => [n.id, n.status])),
+    [nodes]
+  );
+
+  const rfNodes: CivicFlowNode[] = useMemo(
+    () =>
+      nodes.map((n) => ({
+        id: n.id,
+        type: "civicNode",
+        position: n.position,
+        draggable: true,
+        data: {
+          graphNode: n,
+          isSelected: n.id === selectedNodeId,
+          isNewlyInjected: injectedSet.has(n.id),
+          isNewlyUnlocked: unlockedSet.has(n.id),
+          onComplete: onCompleteNode,
+          onReportBlocker,
+          onInspect: (id: string) => onSelectNode(id),
+        },
+      })),
+    [
+      nodes,
+      selectedNodeId,
+      injectedSet,
+      unlockedSet,
+      onCompleteNode,
+      onReportBlocker,
+      onSelectNode,
+    ]
+  );
+
+  const rfEdges: CivicFlowEdge[] = useMemo(
+    () =>
+      edges.map((e) => {
+        const isSatisfied = statusById.get(e.source) === "completed";
+        const isRecovery = Boolean(e.isRecoveryEdge);
+        const color = isRecovery
+          ? "#fbbf24"
+          : isSatisfied
+            ? "#34d399"
+            : "#64748b";
+
+        return {
+          id: e.id,
+          source: e.source,
+          target: e.target,
+          type: "civicEdge",
+          animated: isRecovery || isSatisfied,
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            width: 18,
+            height: 18,
+            color,
+          },
+          data: {
+            reason: e.reason,
+            isRecoveryEdge: isRecovery,
+            isSatisfied,
+          },
+        };
+      }),
+    [edges, statusById]
+  );
+
+  // Re-fit viewport whenever graph structure grows (initial mount or recovery injection)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fitView({ padding: 0.22, duration: 500 });
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [nodes.length, injectedNodeIds, fitView]);
+
+  // GSAP stagger entrance animation for newly injected recovery nodes
+  useGSAP(
+    () => {
+      if (injectedNodeIds.length === 0 || !containerRef.current) return;
+      const targets = containerRef.current.querySelectorAll(
+        "[data-recovery-enter='true']"
+      );
+      if (targets.length === 0) return;
+
+      gsap.fromTo(
+        targets,
+        { opacity: 0, y: -26, scale: 0.88 },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.65,
+          stagger: 0.14,
+          ease: "back.out(1.4)",
+          clearProps: "transform",
+        }
+      );
+    },
+    { dependencies: [injectedNodeIds], scope: containerRef }
+  );
+
+  return (
+    <div
+      ref={containerRef}
+      data-lenis-prevent
+      className="relative h-full w-full bg-[#050814]"
+    >
+      <ReactFlow
+        nodes={rfNodes}
+        edges={rfEdges}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        colorMode="dark"
+        fitView
+        fitViewOptions={{ padding: 0.22 }}
+        minZoom={0.35}
+        maxZoom={1.6}
+        proOptions={{ hideAttribution: true }}
+        onPaneClick={() => onSelectNode(null)}
+      >
+        <Background
+          variant={BackgroundVariant.Dots}
+          gap={24}
+          size={1.25}
+          color="#1e293b"
+        />
+        <Controls position="bottom-left" showInteractive={false} />
+        <MiniMap
+          position="bottom-right"
+          pannable
+          zoomable
+          maskColor="rgba(5, 8, 20, 0.72)"
+          nodeColor={(node) => {
+            const g = (node.data as CivicNodeData | undefined)?.graphNode;
+            if (!g) return "#475569";
+            if (g.status === "completed") return "#34d399";
+            if (g.status === "blocked") return "#f43f5e";
+            if (g.isRecoveryNode) return "#fbbf24";
+            if (g.status === "ready") return "#38bdf8";
+            return "#475569";
+          }}
+        />
+      </ReactFlow>
+
+      {/* Bottom Legend Overlay */}
+      <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-4 rounded-full border border-slate-800/90 bg-slate-950/90 px-4 py-1.5 text-[11px] font-medium text-slate-300 shadow-xl backdrop-blur-md md:flex">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-sky-400" />
+          Ready
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-slate-500" />
+          Locked
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+          Completed
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-rose-500" />
+          Blocked
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-amber-400" />
+          Recovery Path
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function DependencyCanvas(props: DependencyCanvasProps) {
+  return (
+    <ReactFlowProvider>
+      <DependencyCanvasInner {...props} />
+    </ReactFlowProvider>
+  );
+}

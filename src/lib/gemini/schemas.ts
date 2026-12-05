@@ -1,0 +1,215 @@
+import { Type } from "@google/genai";
+
+/**
+ * Strict Gemini responseSchema for POST /api/graph/generate
+ */
+export const generateGraphSchema = {
+  type: Type.OBJECT,
+  properties: {
+    workflowTitle: {
+      type: Type.STRING,
+      description: "Concise, authoritative title for the citizen workflow.",
+    },
+    estimatedDaysSaved: {
+      type: Type.INTEGER,
+      description: "Estimated bureaucratic days saved via parallelization and pre-flight validation (4 to 30).",
+    },
+    nodes: {
+      type: Type.ARRAY,
+      description: "6 to 8 distinct institutional steps forming a valid Directed Acyclic Graph (DAG).",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: {
+            type: Type.STRING,
+            description: "Unique kebab-case identifier (e.g., 'collect-discharge-summary').",
+          },
+          label: {
+            type: Type.STRING,
+            description: "Clear imperative step title (4-8 words).",
+          },
+          description: {
+            type: Type.STRING,
+            description: "Actionable 1-2 sentence institutional guidance specific to Indian public services.",
+          },
+          category: {
+            type: Type.STRING,
+            description: "Institutional desk/department (e.g., 'Hospital MRD', 'Insurance TPA', 'UIDAI', 'Seva Sindhu').",
+          },
+          requiredDocs: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: "2 to 4 exact documents required to pass this step.",
+          },
+          estDays: {
+            type: Type.INTEGER,
+            description: "Realistic institutional turnaround days (1 to 14).",
+          },
+          draftedTemplate: {
+            type: Type.STRING,
+            description: "Complete, ready-to-copy formal Indian institutional application letter or checklist with [PLACEHOLDER] tokens.",
+          },
+        },
+        required: [
+          "id",
+          "label",
+          "description",
+          "category",
+          "requiredDocs",
+          "estDays",
+          "draftedTemplate",
+        ],
+      },
+    },
+    edges: {
+      type: Type.ARRAY,
+      description: "Directed prerequisite edges (source -> target). Must form a strict DAG with zero cycles.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING, description: "Unique edge ID (e.g., 'e-node1-node2')." },
+          source: { type: Type.STRING, description: "Prerequisite node id." },
+          target: { type: Type.STRING, description: "Downstream dependent node id." },
+          reason: {
+            type: Type.STRING,
+            description: "Short 3-6 word dependency label explaining why source unlocks target.",
+          },
+        },
+        required: ["id", "source", "target", "reason"],
+      },
+    },
+  },
+  required: ["workflowTitle", "estimatedDaysSaved", "nodes", "edges"],
+};
+
+/**
+ * Strict Gemini responseSchema for POST /api/graph/reroute
+ */
+export const rerouteGraphSchema = {
+  type: Type.OBJECT,
+  properties: {
+    explanation: {
+      type: Type.STRING,
+      description: "1-2 sentence summary of the legal/procedural recovery path injected to unblock the citizen.",
+    },
+    recoveryNodes: {
+      type: Type.ARRAY,
+      description: "1 to 3 concrete alternate legal recovery steps (e.g., Notarized Affidavit, Gazetted Officer Certificate, MRD Attestation).",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: {
+            type: Type.STRING,
+            description: "Unique kebab-case recovery node ID prefixed with 'rec-'.",
+          },
+          label: { type: Type.STRING },
+          description: { type: Type.STRING },
+          category: {
+            type: Type.STRING,
+            description: "Use 'Legal Recovery Path' or the specific escalation authority.",
+          },
+          requiredDocs: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+          },
+          estDays: { type: Type.INTEGER },
+          draftedTemplate: {
+            type: Type.STRING,
+            description: "Ready-to-copy affidavit, escalation memo, or official request letter.",
+          },
+        },
+        required: [
+          "id",
+          "label",
+          "description",
+          "category",
+          "requiredDocs",
+          "estDays",
+          "draftedTemplate",
+        ],
+      },
+    },
+    newEdges: {
+      type: Type.ARRAY,
+      description: "Directed edges wiring recoveryNodes in sequence and connecting the final recovery node into the blockedNodeId.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          source: { type: Type.STRING },
+          target: { type: Type.STRING },
+          reason: { type: Type.STRING },
+        },
+        required: ["id", "source", "target", "reason"],
+      },
+    },
+    removedEdgeIds: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: "Optional existing edge IDs superseded by the recovery path (usually empty).",
+    },
+  },
+  required: ["explanation", "recoveryNodes", "newEdges", "removedEdgeIds"],
+};
+
+/**
+ * Strict Gemini Vision responseSchema for POST /api/docs/audit
+ */
+export const auditDocsSchema = {
+  type: Type.OBJECT,
+  properties: {
+    riskLevel: {
+      type: Type.STRING,
+      enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+      description: "Overall rejection risk level if submitted as-is.",
+    },
+    riskScore: {
+      type: Type.INTEGER,
+      description: "Numeric rejection probability from 0 (safe) to 100 (guaranteed rejection).",
+    },
+    summary: {
+      type: Type.STRING,
+      description: "Concise 2-sentence executive summary of cross-document findings.",
+    },
+    mismatches: {
+      type: Type.ARRAY,
+      description: "Structured comparisons across Name, DOB, Address, and Expiry/Validity.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          field: {
+            type: Type.STRING,
+            description: "Field compared: 'Name', 'DOB', 'Address', or 'Expiry'.",
+          },
+          status: {
+            type: Type.STRING,
+            enum: ["MATCH", "MISMATCH", "MISSING"],
+          },
+          doc1Value: {
+            type: Type.STRING,
+            description: "Extracted value from Document 1 (or 'Not visible').",
+          },
+          doc2Value: {
+            type: Type.STRING,
+            description: "Extracted value from Document 2 (or 'Not provided / N/A').",
+          },
+          severity: {
+            type: Type.STRING,
+            enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          },
+          note: {
+            type: Type.STRING,
+            description: "Specific institutional rejection implication for Indian civic/insurance portals.",
+          },
+        },
+        required: ["field", "status", "doc1Value", "doc2Value", "severity", "note"],
+      },
+    },
+    recommendedActions: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: "2 to 4 concrete remediation actions to eliminate rejection risk.",
+    },
+  },
+  required: ["riskLevel", "riskScore", "summary", "mismatches", "recommendedActions"],
+};
