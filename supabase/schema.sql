@@ -98,3 +98,14 @@ create policy "hackathon_public_edges_all"
 -- -----------------------------------------------------------------------------
 alter table public.workflows add column if not exists user_id text;
 create index if not exists idx_workflows_user_id on public.workflows(user_id);
+
+-- -----------------------------------------------------------------------------
+-- v2.1: table privileges. "permission denied for table workflows" (code 42501) means the
+-- API roles have no GRANT on the table. This is separate from RLS policies: RLS decides
+-- which rows a role may touch, but the role first needs the table privilege itself.
+-- Safe to re-run.
+-- -----------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.workflows   to anon, authenticated;
+grant select, insert, update, delete on public.graph_nodes to anon, authenticated;
+grant select, insert, update, delete on public.graph_edges to anon, authenticated;

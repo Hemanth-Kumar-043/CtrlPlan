@@ -94,7 +94,15 @@ export async function fetchUserPlans(userId: string): Promise<PlanSummary[]> {
         .order("created_at", { ascending: false });
 
       if (error) {
-        console.error("[Dashboard] workflows query failed:", error.message);
+        // warn (not error): the dashboard still works from the local plan index, and
+        // console.error would pop the Next.js dev error overlay over the page.
+        console.warn(
+          "[Dashboard] workflows query failed:",
+          error.message,
+          error.code === "42501"
+            ? "(missing table GRANTs: run the grant block at the end of supabase/schema.sql)"
+            : ""
+        );
       } else {
         for (const row of data ?? []) {
           const statuses = ((row.graph_nodes ?? []) as { status: NodeStatus }[]).map(
@@ -107,7 +115,7 @@ export async function fetchUserPlans(userId: string): Promise<PlanSummary[]> {
         }
       }
     } catch (err) {
-      console.error("[Dashboard] fetchUserPlans failed:", err);
+      console.warn("[Dashboard] fetchUserPlans failed:", err);
     }
   }
 

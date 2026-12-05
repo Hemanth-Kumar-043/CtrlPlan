@@ -102,8 +102,16 @@ export function IntroVideoHero({ slotId, heroId = "top-hero", src = "/intro.mp4"
         zIndex: "50",
         background: "#020617", // slate-950
         borderRadius: "0px",
+        boxShadow: "none",
         overflow: "hidden",
       });
+      // Start (or restart, when Replay was pressed) the clip once from the top, no loop.
+      const iv = videoRef.current;
+      if (iv) {
+        iv.loop = false;
+        iv.currentTime = 0;
+        void iv.play().catch(() => undefined);
+      }
       window.scrollTo(0, 0);
       const lenis = getLenis();
       lenis?.scrollTo(0, { immediate: true });
@@ -127,13 +135,20 @@ export function IntroVideoHero({ slotId, heroId = "top-hero", src = "/intro.mp4"
         overflow: "visible", // floating badges sit outside the frame
       });
       getLenis()?.start();
+      // The looping hero clip is always silent; sound is only for the fullscreen intro.
+      setMuted(true);
       const v = videoRef.current;
       if (v) {
+        v.muted = true;
         v.loop = true;
         void v.play().catch(() => undefined);
       }
     }
   }, [host, phase, slotId]);
+
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.muted = muted;
+  }, [muted, phase, host]);
 
   /* 3. Dock: shrink + round + fly into the hero slot while the page scrolls to it. */
   const dock = useCallback(() => {
@@ -247,11 +262,17 @@ export function IntroVideoHero({ slotId, heroId = "top-hero", src = "/intro.mp4"
     if (phase === "intro") dock();
   };
 
+  // Replay the whole intro: fullscreen again (with sound, since the click is a user gesture),
+  // then it flies back into the hero slot. The intro phase effect restarts the clip.
   const replay = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    v.currentTime = 0;
-    void v.play().catch(() => undefined);
+    if (!videoRef.current || phase !== "docked") return;
+    tweenRef.current?.kill();
+    clearTimers();
+    dockingRef.current = false;
+    setVideoFailed(false);
+    setMuted(false);
+    if (videoRef.current) videoRef.current.muted = false;
+    setPhase("intro");
   };
 
   if (!host || phase === "checking") return null;
@@ -302,14 +323,23 @@ export function IntroVideoHero({ slotId, heroId = "top-hero", src = "/intro.mp4"
               CtrlPlan
             </div>
             {isIntro && (
-              <button
-                type="button"
-                data-intro-chrome
-                onClick={dock}
-                className="absolute top-5 right-5 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/20"
-              >
-                Skip Intro <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              <div data-intro-chrome className="absolute top-5 right-5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMuted((m) => !m)}
+                  aria-label={muted ? "Unmute video" : "Mute video"}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20"
+                >
+                  {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={dock}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/20"
+                >
+                  Skip Intro <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             )}
           </>
         )}
@@ -321,7 +351,7 @@ export function IntroVideoHero({ slotId, heroId = "top-hero", src = "/intro.mp4"
               type="button"
               onClick={replay}
               aria-label="Replay video"
-              title="Replay"
+              title="Replay the intro"
               className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/60 px-3 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-slate-900/80"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Replay

@@ -118,4 +118,8 @@ Kept as-is: `data-lenis-prevent` on drawer and canvas (also added on the chatbot
 Supabase: for the reset email to land back in the app, add your site URL under Authentication > URL Configuration > Redirect URLs.
 Verified: `tsc --noEmit` clean, `next build` passes, headless-browser checks of dark-mode input contrast, password toggle, forgot flow, and light/dark screenshots. Not tested: a real Supabase reset email.
 
-**Intro video:** `public/intro.mp4` is now your clip (11 s). The original was 4K HEVC (36 MB); it was converted to 1080p H.264 (5.5 MB) so it plays in every browser. Keep the filename if you swap it again.
+**Intro video:** `public/intro.mp4` is now your clip. The original was 4K HEVC (36 MB); it was converted to 1080p H.264 (5.5 MB) so it plays in every browser. Keep the filename if you swap it again.
+
+**Fix: "permission denied for table workflows"** (Supabase 42501). The API roles lacked table privileges. Run the `grant ...` block at the end of `supabase/schema.sql` once in the Supabase SQL editor. The dashboard now logs this as a warning and falls back to locally saved plans instead of showing the error overlay.
+
+**Replay button:** now replays the whole intro (fullscreen with sound, then docks back into the hero slot). Before, it only jumped the looping hero clip back to 0:00, which looked like nothing happened. The hero loop re-mutes itself after docking, and the intro has its own mute button next to Skip.
