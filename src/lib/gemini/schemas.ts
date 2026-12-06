@@ -222,8 +222,49 @@ export const auditDocsSchema = {
             type: Type.STRING,
             description: "Specific institutional rejection implication for Indian civic/insurance portals.",
           },
+          doc1Name: {
+            type: Type.STRING,
+            description: "Label of the document doc1Value came from, exactly as given in the request.",
+          },
+          doc2Name: {
+            type: Type.STRING,
+            description: "Label of the document doc2Value came from, exactly as given in the request.",
+          },
         },
-        required: ["field", "status", "doc1Value", "doc2Value", "severity", "note"],
+        required: ["field", "status", "doc1Value", "doc2Value", "severity", "note", "doc1Name", "doc2Name"],
+      },
+    },
+    documentChecks: {
+      type: Type.ARRAY,
+      description: "One entry per uploaded document, in the same order as uploaded.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          label: { type: Type.STRING, description: "The document the user said this was." },
+          detectedType: {
+            type: Type.STRING,
+            description: "What the image actually is (e.g. 'PAN Card', 'Aadhaar Card', 'Unreadable photo').",
+          },
+          isExpectedType: {
+            type: Type.BOOLEAN,
+            description: "True only if the image really is the document named in label.",
+          },
+          isReadable: {
+            type: Type.BOOLEAN,
+            description: "False if blurry, cropped, glare-covered or otherwise unreadable.",
+          },
+          note: { type: Type.STRING, description: "One short sentence the citizen can act on." },
+          meetsCurrentRules: {
+            type: Type.BOOLEAN,
+            description:
+              "True if this upload satisfies the current Bengaluru/Karnataka rules supplied in the prompt (accepted type, validity, attestation). Never invent a rule.",
+          },
+          ruleIssue: {
+            type: Type.STRING,
+            description: "The specific rule it breaks, or an empty string when it passes or cannot be verified.",
+          },
+        },
+        required: ["label", "detectedType", "isExpectedType", "isReadable", "note", "meetsCurrentRules", "ruleIssue"],
       },
     },
     recommendedActions: {
@@ -232,5 +273,5 @@ export const auditDocsSchema = {
       description: "2 to 4 concrete remediation actions to eliminate rejection risk.",
     },
   },
-  required: ["riskLevel", "riskScore", "summary", "mismatches", "recommendedActions"],
+  required: ["riskLevel", "riskScore", "summary", "mismatches", "documentChecks", "recommendedActions"],
 };

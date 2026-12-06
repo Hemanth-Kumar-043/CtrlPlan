@@ -155,3 +155,20 @@ Verified: `tsc --noEmit` clean, `next build` passes, headless-browser checks of 
 - Privacy: Chrome and Edge send dictation audio to their own speech service. Document files are still never stored by CtrlPlan.
 - Read-aloud quality depends on voices installed on the user's device (Hindi is common; Kannada/Telugu may need installing in OS speech settings).
 - Verified in headless Chromium with a mocked microphone and mocked translation: exact-stop transcript, Hindi to English, stop during generation (request aborted, no navigation), translate/restore, no-voice fallback, chat voice auto-send and Stop. Not verified with a real microphone, real voices or a live Gemini key.
+
+---
+
+## 9. v2.3 changes: real Bengaluru / Karnataka document rules
+
+**What changed**
+- `src/lib/gemini/requirements.ts` (new): Gemini + **Google Search grounding** looks up the *current* rules for each document of a step in Bengaluru / Karnataka (prefers Seva Sindhu, Kaveri, BBMP, BESCOM, BWSSB, UIDAI, RTO, Passport Office, insurer/TPA pages). Returns accepted document options, validity/age rule, copies/attestation/format, common rejection reasons, legal basis, and the source URLs. Cached 6 h per step. Anything it cannot confirm is left empty, never guessed.
+- `POST /api/docs/requirements` (new): sends only the step name and document names, no citizen data.
+- `POST /api/docs/audit`: now fetches those rules and judges every upload against them (`meetsCurrentRules`, `ruleIssue` per document), and returns `ruleSources` / `rulesCheckedLive`.
+- `DocumentAuditorPanel`: banner showing "Live-checked for Bengaluru" with date and clickable sources, or "General guidance, not verified live". Each document card lists **accepted options as chips** (pick the one you are uploading), validity, copies/format, common rejections and legal basis. Answering "Not yet" shows the accepted alternatives instead. Results flag documents that break a rule.
+
+**Honest limits**
+- Grounding cannot be combined with a JSON response schema, so the rules call parses JSON from text. If parsing fails, or there is no `GEMINI_API_KEY`, or Demo mode is on, it falls back to a small generic baseline that is **always labelled "not verified live"** in the UI.
+- `grounded: true` is only set when Google Search actually returned source pages.
+- Not tested against a live Gemini key (none available here). Typecheck is clean and the offline path was smoke-tested. Please try one real plan and read the sources it shows.
+- Rules still need a human check with the office before paying fees; the UI says so.
+- Plan *generation* (`/api/graph/generate`) is not grounded yet; only the document rules and audit are.

@@ -41,7 +41,6 @@ export function NodeActionDrawer({
   speakingNodeId,
 }: NodeActionDrawerProps) {
   const [copied, setCopied] = useState(false);
-  const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
 
   if (!node) return null;
 
@@ -142,46 +141,6 @@ export function NodeActionDrawer({
           )}
         </div>
 
-        {/* Documents Checklist */}
-        <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-          <h3 className="mb-2.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-            Documents You&apos;ll Need ({node.requiredDocs.length})
-          </h3>
-          <ul className="space-y-2">
-            {node.requiredDocs.map((doc) => {
-              const key = `${node.id}:${doc}`;
-              const isChecked = Boolean(checkedDocs[key]);
-              return (
-                <li key={doc}>
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-lg p-1.5 transition hover:bg-white dark:hover:bg-slate-900">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() =>
-                        setCheckedDocs((prev) => ({
-                          ...prev,
-                          [key]: !prev[key],
-                        }))
-                      }
-                      className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-sky-600 dark:border-slate-600 dark:bg-slate-900 dark:accent-sky-400"
-                    />
-                    <span
-                      className={cn(
-                        "text-xs leading-snug",
-                        isChecked
-                          ? "text-slate-400 line-through dark:text-slate-500"
-                          : "text-slate-700 dark:text-slate-200"
-                      )}
-                    >
-                      {doc}
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
         {node.alternative && <AlternativeCard alternative={node.alternative} />}
 
         {/* Ready-to-Use Application Letter */}
@@ -214,7 +173,7 @@ export function NodeActionDrawer({
           </pre>
         </section>
 
-        {/* Quick Document Check */}
+        {/* Guided document questions + mismatch check */}
         <DocumentAuditorPanel
           key={node.id}
           node={node}

@@ -5,7 +5,7 @@ export const PROJECT_NAME = "CtrlPlan";
 export const PROJECT_TAGLINE =
   "Turn complex paperwork, benefits, and life transitions into clear, step-by-step action plans.";
 
-export const MAX_AUDIT_FILES = 2;
+export const MAX_AUDIT_FILES = 8;
 export const MAX_AUDIT_FILE_BYTES = 4 * 1024 * 1024; // 4 MB per file
 
 export const STATUS_META: Record<

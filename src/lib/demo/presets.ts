@@ -745,21 +745,42 @@ export function getCachedReroute(params: {
  */
 export function getCachedAuditResult(
   nodeLabel: string,
-  fileNames: string[]
+  fileNames: string[],
+  labels: string[] = []
 ): AuditResult {
   const doc1 = fileNames[0] || "Aadhaar_Card.png";
   const doc2 = fileNames[1] || "Institutional_Certificate.png";
+  const name1 = labels[0] || "Aadhaar Card";
+  const name2 = labels[1] || "Supporting Certificate";
 
   return {
     riskLevel: "HIGH",
     riskScore: 84,
     summary: `Pre-flight Vision audit for "${nodeLabel}" detected a critical Name expansion mismatch and partial Address PIN discrepancy between ${doc1} and ${doc2}. Submitting as-is carries an 84% risk of automated portal/TPA rejection.`,
+    documentChecks: [
+      {
+        label: name1,
+        detectedType: "Aadhaar Card",
+        isExpectedType: true,
+        isReadable: true,
+        note: "Looks like a clear Aadhaar card.",
+      },
+      {
+        label: name2,
+        detectedType: "Hospital Discharge Summary",
+        isExpectedType: true,
+        isReadable: true,
+        note: "Readable, but the name is abbreviated.",
+      },
+    ],
     mismatches: [
       {
         field: "Name",
         status: "MISMATCH",
         doc1Value: "Rohan Kumar",
         doc2Value: "Rohan K.",
+        doc1Name: name1,
+        doc2Name: name2,
         severity: "CRITICAL",
         note: "Abbreviated surname initial ('K.') on Document 2 does not match full legal name ('Kumar') on primary Aadhaar ID. Automated KYC & TPA portals flag initial mismatches.",
       },
@@ -768,6 +789,8 @@ export function getCachedAuditResult(
         status: "MATCH",
         doc1Value: "14/08/2001",
         doc2Value: "14-08-2001",
+        doc1Name: name1,
+        doc2Name: name2,
         severity: "LOW",
         note: "Date of Birth matches across both uploaded documents (formatting variance only).",
       },
@@ -776,6 +799,8 @@ export function getCachedAuditResult(
         status: "MISMATCH",
         doc1Value: "Indiranagar, Bengaluru 560038",
         doc2Value: "Koramangala, Bengaluru 560034",
+        doc1Name: name1,
+        doc2Name: name2,
         severity: "HIGH",
         note: "Locality and PIN code differ between documents; requires local address addendum or updated PoA before submission.",
       },
@@ -784,6 +809,8 @@ export function getCachedAuditResult(
         status: "MATCH",
         doc1Value: "Valid (Lifetime Govt ID)",
         doc2Value: "Issued within last 30 days",
+        doc1Name: name1,
+        doc2Name: name2,
         severity: "LOW",
         note: "Both documents fall within institutional validity windows.",
       },

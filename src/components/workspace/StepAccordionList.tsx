@@ -120,7 +120,6 @@ export function StepAccordionList({
   speakingNodeId,
 }: StepAccordionListProps) {
   const listRef = useRef<HTMLDivElement>(null);
-  const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const orderedSteps = useMemo(
@@ -424,48 +423,8 @@ export function StepAccordionList({
 
                   {/* Two-Column Action Content */}
                   <div className="grid gap-5 lg:grid-cols-2">
-                    {/* Left: Checklist + Ready-to-Use Letter */}
+                    {/* Left: Ready-to-Use Letter */}
                     <div className="space-y-4">
-                      {/* Documents Checklist */}
-                      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/90">
-                        <h4 className="mb-2.5 text-xs font-bold text-slate-800 dark:text-slate-200">
-                          Documents You&apos;ll Need ({step.requiredDocs.length})
-                        </h4>
-                        <ul className="space-y-2">
-                          {step.requiredDocs.map((doc) => {
-                            const key = `${step.id}:${doc}`;
-                            const isChecked = Boolean(checkedDocs[key]);
-                            return (
-                              <li key={doc}>
-                                <label className="flex cursor-pointer items-start gap-2.5 rounded-lg p-1.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/70">
-                                  <input
-                                    type="checkbox"
-                                    checked={isChecked}
-                                    onChange={() =>
-                                      setCheckedDocs((prev) => ({
-                                        ...prev,
-                                        [key]: !prev[key],
-                                      }))
-                                    }
-                                    className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-sky-600 dark:border-slate-600 dark:accent-sky-400"
-                                  />
-                                  <span
-                                    className={cn(
-                                      "text-xs leading-snug",
-                                      isChecked
-                                        ? "text-slate-400 line-through dark:text-slate-500"
-                                        : "text-slate-700 dark:text-slate-200"
-                                    )}
-                                  >
-                                    {doc}
-                                  </span>
-                                </label>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </section>
-
                       {/* Copyable Letter */}
                       <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/90">
                         <div className="mb-2.5 flex items-center justify-between gap-2">

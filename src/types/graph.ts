@@ -60,6 +60,70 @@ export interface AuditMismatch {
   doc2Value: string;
   severity: RiskLevel;
   note: string;
+  /** Which documents the two values came from (e.g. "Aadhaar Card"). */
+  doc1Name?: string;
+  doc2Name?: string;
+}
+
+/**
+ * Per-document verdict: is this really the document the user said it was, and is it readable?
+ */
+export interface DocumentCheck {
+  label: string; // what the user was asked for, e.g. "Aadhaar Card"
+  detectedType: string; // what the model actually sees, e.g. "PAN Card"
+  isExpectedType: boolean;
+  isReadable: boolean;
+  note: string;
+  /** Does this upload satisfy the current Bengaluru/Karnataka rules for this document? */
+  meetsCurrentRules?: boolean;
+  /** Which rule it breaks (e.g. "Utility bill is older than 3 months"), or empty when it passes. */
+  ruleIssue?: string;
+}
+
+/** One document the citizen could submit instead of / as the requested one. */
+export interface AcceptedOption {
+  name: string;
+  /** Short practical note, e.g. "Original + one self-attested photocopy" */
+  note: string;
+}
+
+/** Current rules for ONE required document, as looked up live for Bengaluru / Karnataka. */
+export interface DocRequirement {
+  /** Exactly as it appears in node.requiredDocs */
+  document: string;
+  purpose: string;
+  /** The choices the citizen has: every document type the office actually accepts for this slot. */
+  acceptedOptions: AcceptedOption[];
+  /** Validity / age rule, e.g. "Not older than 3 months". Empty if none applies. */
+  validity: string;
+  /** Copies, attestation, size or format rules. */
+  format: string;
+  /** Common reasons offices reject it. */
+  pitfalls: string[];
+  /** Act / rule / circular / portal the rule comes from, when known. */
+  legalBasis: string;
+}
+
+export interface RequirementSource {
+  title: string;
+  uri: string;
+}
+
+export interface RequirementsResult {
+  requirements: DocRequirement[];
+  sources: RequirementSource[];
+  /** true = backed by live Google Search results; false = general guidance only */
+  grounded: boolean;
+  checkedAt: string;
+  jurisdiction: string;
+  notice?: string;
+}
+
+export interface RequirementsRequest {
+  nodeLabel: string;
+  requiredDocs: string[];
+  scenario?: string;
+  demoMode?: boolean;
 }
 
 /**
@@ -69,8 +133,12 @@ export interface AuditResult {
   riskLevel: RiskLevel;
   riskScore: number; // 0 to 100
   mismatches: AuditMismatch[];
+  documentChecks?: DocumentCheck[];
   summary: string;
   recommendedActions: string[];
+  /** Live sources the rules were checked against (Bengaluru / Karnataka). */
+  ruleSources?: RequirementSource[];
+  rulesCheckedLive?: boolean;
   auditedAt?: string;
   isDemoResponse?: boolean;
 }
@@ -127,6 +195,10 @@ export interface RerouteGraphResponse {
 }
 
 export interface AuditDocumentPayload {
+  /** The document the user was asked for, e.g. "PAN Card". */
+  label?: string;
+  /** Which accepted option the citizen says this is, e.g. "Electricity bill (BESCOM)". */
+  chosenOption?: string;
   fileName: string;
   mimeType: string;
   base64Data: string;
@@ -137,5 +209,6 @@ export interface AuditDocsRequest {
   nodeLabel: string;
   requiredDocs: string[];
   documents: AuditDocumentPayload[];
+  scenario?: string;
   demoMode?: boolean;
 }
