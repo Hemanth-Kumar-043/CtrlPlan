@@ -3,7 +3,7 @@ import type { NodeStatus } from "@/types/graph";
 export const PROJECT_NAME = "CtrlPlan";
 
 export const PROJECT_TAGLINE =
-  "Turn complex paperwork, benefits, and life transitions into clear, step-by-step action plans.";
+  "Turn any complex goal—trips, projects, exams, events, relocations, or paperwork—into a clear, step-by-step action plan.";
 
 export const MAX_AUDIT_FILES = 8;
 export const MAX_AUDIT_FILE_BYTES = 4 * 1024 * 1024; // 4 MB per file
@@ -56,11 +56,11 @@ export const STATUS_META: Record<
 };
 
 export const QUICK_BLOCKER_CHIPS = [
-  "Discharge summary is missing the hospital stamp",
-  "I don't have local address proof yet",
-  "My name is spelled differently on two documents",
-  "Hospital hasn't provided an itemized final bill",
-  "Landlord hasn't signed a rental agreement yet",
+  "Running behind schedule or missed a deadline",
+  "Budget is tighter than planned",
+  "A booking, vendor, or partner fell through",
+  "Missing a required document, stamp, or approval",
+  "Details don't match across two documents",
 ];
 
 // Optional product video for the "How it works" section.

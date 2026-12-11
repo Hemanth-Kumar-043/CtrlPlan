@@ -42,6 +42,8 @@ function offlineReply(body: ChatRequest): string {
   return "All steps are complete or waiting on prerequisites. Finish a ready step to unlock the next one.";
 }
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as ChatRequest;
@@ -69,11 +71,10 @@ export async function POST(req: Request) {
           .join("\n")
       : "No plan context.";
 
-    const system = `You are the ${PROJECT_NAME} assistant, embedded in a user's step-by-step Indian civic/paperwork action plan.
-Answer ONLY questions about this plan, its steps, required documents, and Indian government/insurance/banking paperwork it involves.
-Be concise (under 120 words), practical and friendly. Never claim to submit anything for the user. If unsure about a fee, deadline or rule, say it needs verification with the official office.
-If the question is unrelated, politely steer back to the plan.
-${body.language && body.language !== "English" ? `Reply ONLY in ${body.language} (the user may also write in it). Keep official document names in English in brackets.` : ""}
+    const system = `You are the ${PROJECT_NAME} assistant, embedded in a user's step-by-step action plan (covering any goal: travel, events, studying, career, startups, personal projects, relocation, health, finance, or paperwork).
+Help the user with questions about this plan, its steps, checklists, budgets, timing, alternatives, or documents involved.
+Be concise (under 120 words), practical, and friendly. Never claim to book or submit anything for the user. If unsure about a live price, deadline, or official rule, mention that it should be double-checked.
+${body.language && body.language !== "English" ? `Reply ONLY in ${body.language} (the user may also write in it). Keep key proper nouns or official terms in English in brackets if helpful.` : ""}
 
 ${planContext}`;
 

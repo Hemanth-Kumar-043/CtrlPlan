@@ -15,6 +15,8 @@ import {
  * Strictly IN-MEMORY multimodal Vision cross-document auditor.
  * Zero disk writes and zero cloud storage persistence for citizen PII safety.
  */
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as AuditDocsRequest;

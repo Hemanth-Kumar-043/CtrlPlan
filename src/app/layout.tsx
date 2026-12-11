@@ -9,7 +9,7 @@ import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvide
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: `${PROJECT_NAME} — Guided Action Plans for Complex Paperwork`,
+  title: `${PROJECT_NAME} — Step-by-Step Action Plans for Anything`,
   description: PROJECT_TAGLINE,
 };
 

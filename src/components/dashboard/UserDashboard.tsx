@@ -32,6 +32,24 @@ import SpotlightCard from "@/components/react-bits/SpotlightCard";
 
 const STARTERS = [
   {
+    label: "5-Day Trip & Budget",
+    prompt:
+      "Plan a 5-day trip to Goa with 4 friends on a ₹20,000 per person budget, including travel bookings, stay shortlist, packing checklist, and day-by-day itinerary.",
+    presetKey: undefined,
+  },
+  {
+    label: "30-Day Startup / Project Launch",
+    prompt:
+      "Help me plan a 30-day launch for my web app side project—from MVP scope, beta user feedback, landing page, and analytics to Product Hunt & social launch.",
+    presetKey: undefined,
+  },
+  {
+    label: "Exam / Placement Prep",
+    prompt:
+      "Build a 6-week placement and technical interview prep roadmap covering DSA, system design, resume review, mock interviews, and company applications.",
+    presetKey: undefined,
+  },
+  {
     label: "Hospital Discharge & Insurance",
     prompt: DEMO_PRESET_CARDS[0].prompt,
     presetKey: DEMO_PRESET_CARDS[0].presetKey,
@@ -40,12 +58,6 @@ const STARTERS = [
     label: "Bengaluru Relocation",
     prompt: DEMO_PRESET_CARDS[1].prompt,
     presetKey: DEMO_PRESET_CARDS[1].presetKey,
-  },
-  {
-    label: "Scholarship & Income Certificate",
-    prompt:
-      "I need to apply for a state scholarship and get an income certificate from my Taluk office in Karnataka, including caste/income documents and Seva Sindhu registration.",
-    presetKey: undefined,
   },
 ];
 
@@ -154,7 +166,7 @@ export function UserDashboard() {
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
             Welcome back, {firstName}.{" "}
             <span className="bg-gradient-to-r from-sky-600 to-emerald-600 bg-clip-text text-transparent dark:from-sky-400 dark:to-emerald-400">
-              What are we sorting out?
+              What are we planning today?
             </span>
           </h1>
 
@@ -164,7 +176,7 @@ export function UserDashboard() {
                 htmlFor="dash-goal"
                 className="text-xs font-semibold text-slate-600 dark:text-slate-400"
               >
-                Describe your goal or life transition
+                Describe anything you want to plan — a trip, project, exam, event, or paperwork
               </label>
               <VoiceDictation
                 translateTo="English"
@@ -192,7 +204,7 @@ export function UserDashboard() {
                     if (prompt.trim()) void launch(prompt.trim());
                   }
                 }}
-                placeholder='e.g. "I just moved to Bengaluru for a job and need local address proof and a salary bank account"'
+                placeholder='e.g. "Plan a 5-day trip to Goa under ₹20k", "Launch my portfolio site in 2 weeks", or "Relocate to Bengaluru for a new job"'
                 className="w-full flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-sky-400"
               />
               <button

@@ -14,8 +14,8 @@ export function checkPlanPrompt(raw: string): PromptCheck {
   const text = raw.trim();
   const fail = (reason: string): PromptCheck => ({ valid: false, reason });
 
-  if (text.length < 12) {
-    return fail("That's too short to build a plan from. Describe what you need to get done in a sentence or two.");
+  if (text.length < 8) {
+    return fail("That's too short to build a plan from. Tell us what you want to plan in a few words.");
   }
   if (text.length > 1500) {
     return fail("That's a bit long. Please summarise your situation in under 1,500 characters.");
@@ -28,13 +28,13 @@ export function checkPlanPrompt(raw: string): PromptCheck {
 
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length < 3) {
-    return fail("Please use at least a few words, e.g. “I need to claim insurance after a hospital stay”.");
+    return fail("Please use at least a few words, e.g. “Plan a 5-day trip to Goa” or “Launch my freelance portfolio”.");
   }
   if (new Set(words).size / words.length < 0.4) {
     return fail("That looks like repeated text. Please describe what you actually need to get done.");
   }
   if (MASH.test(text)) {
-    return fail("That doesn't look like a real life situation. Try something like “I moved to Bengaluru for a new job”.");
+    return fail("That doesn't look like a real goal. Try anything you want to plan—like a trip, exam prep, event, startup, or paperwork.");
   }
 
   // Latin-script gibberish: long words with no vowels (e.g. "kjhgfds")

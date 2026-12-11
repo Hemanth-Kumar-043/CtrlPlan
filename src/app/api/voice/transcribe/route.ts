@@ -5,6 +5,8 @@ import { isSupportedLanguageName } from "@/lib/voice/languages";
 // ~60 s of compressed speech is well under this.
 const MAX_BASE64_CHARS = 6_000_000;
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { audioBase64?: unknown; mimeType?: unknown; language?: unknown };

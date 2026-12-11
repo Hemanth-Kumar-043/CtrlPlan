@@ -6,6 +6,8 @@ import { isSupportedLanguageName } from "@/lib/voice/languages";
 const MAX_STRINGS = 60;
 const MAX_CHARS = 15000;
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { texts?: unknown; target?: unknown };

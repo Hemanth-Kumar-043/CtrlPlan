@@ -12,6 +12,8 @@ import { getCachedReroute } from "@/lib/demo/presets";
 import { applyRecoverySubgraph } from "@/lib/graph/stateMachine";
 import { syncWorkflowGraphToSupabase } from "@/lib/supabase/client";
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   let parsedBody: RerouteGraphRequest | null = null;
   try {
@@ -84,17 +86,17 @@ export async function POST(req: Request) {
       })),
     });
 
-    const prompt = `You are ${PROJECT_NAME}, an Indian Citizen-to-Government Dependency Recovery Engine.
-A citizen hit a real-world bureaucratic blocker on a workflow node.
-Generate 2 realistic alternate legal recovery steps (e.g., Notarized One-and-Same-Person Affidavit, Hospital MRD Attestation, Gazetted Officer UIDAI Annexure-I Certificate, Nodal Grievance Memo) that resolve the blocker so the blocked node can proceed.
+    const prompt = `You are ${PROJECT_NAME}, a practical Plan Recovery Engine.
+The user hit a real-world blocker on a step in their action plan (which could be travel, an event, studying, a startup/project, career, relocation, health, or paperwork).
+Generate 2 realistic, concrete backup/recovery steps tailored to their exact domain and blocker (e.g., alternate hotel/flight workaround, compressed study catch-up sprint, lower-cost vendor option, fallback affidavit/attestation) so the blocked step can move forward.
 
 Rules:
 1. Recovery node IDs MUST be unique, kebab-case, prefixed with 'rec-', and NOT collide with existingNodeIds.
-2. Wire recovery nodes sequentially (e.g., rec-step-1 -> rec-step-2 -> ${blockedNodeId}) via newEdges so completing the recovery path unblocks ${blockedNodeId}.
+2. Wire recovery nodes sequentially (e.g., rec-step-1 -> rec-step-2 -> ${blockedNodeId}) via newEdges so completing the backup steps unblocks ${blockedNodeId}.
 3. Do NOT create cycles.
-4. Provide complete copy-pasteable formal Indian legal/institutional draft templates for each recovery node.
+4. Provide practical ready-to-use templates (email, checklist, schedule adjustment, or formal request letter) for each backup step.
 
-Current Graph Context:
+Current Plan Context:
 ${compactGraphContext}`;
 
     const result = await ai.models.generateContent({

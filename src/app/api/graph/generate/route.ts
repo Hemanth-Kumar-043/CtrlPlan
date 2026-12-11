@@ -20,6 +20,8 @@ import {
 import { saveWorkflowToSupabase } from "@/lib/supabase/client";
 import { checkPlanPrompt } from "@/lib/validation/prompt";
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as GenerateGraphRequest;
@@ -73,15 +75,17 @@ export async function POST(req: Request) {
       return NextResponse.json(response);
     }
 
-    // 2. Live Gemini Structured Output DAG Synthesis
+    // 2. Live Gemini Structured Output Plan Synthesis
     const ai = getGeminiClient();
-    const systemPrompt = `You are ${PROJECT_NAME}, an expert Indian Citizen-to-Government & Public Service Dependency Orchestrator.
-Convert the citizen's life transition into a deterministic, state-locked Directed Acyclic Graph (DAG) of 6 to 7 concrete institutional steps.
+    const systemPrompt = `You are ${PROJECT_NAME}, a versatile, practical AI Action Planner that helps people plan ANYTHING—travel & vacations, events & weddings, exam & study prep, career & job switches, startups & side projects, fitness & health routines, personal finance, home upgrades, relocations, AND government/insurance/administrative paperwork.
+
+Convert the user's goal into a clear, realistic, dependency-aware step-by-step plan (a Directed Acyclic Graph of 6 to 7 concrete steps).
 Rules:
-1. Build a real branching DAG with 2 parallel starting root nodes (zero incoming edges), intermediate verification/pre-flight nodes, and converging downstream institutional filings. NEVER output a flat 1-2-3 linear list.
-2. Every node must specify realistic Indian government/civic departments (e.g., Hospital MRD, TPA Desk, Karnataka Seva Sindhu, UIDAI SSUP, BBMP, Bank KYC), exact required documents, realistic turnaround days, and a complete copy-pasteable formal application letter/template.
+1. Build a real branching dependency plan with 2 parallel starting steps (zero incoming edges), intermediate preparation/verification steps, and converging completion steps. NEVER output a flat 1-2-3 linear list when parallel work makes sense.
+2. Tailor every step's category, description, checklist items (requiredDocs), estimated days, and ready-to-use template (draftedTemplate) directly to the user's domain (e.g., booking checklists & packing lists for trips, study schedules for exams, vendor emails for events, launch checklists for startups, or formal letters & Indian civic portals when the request involves government/insurance/relocation paperwork).
 3. Edges MUST be strictly acyclic and reference exact node IDs from nodes[].
-4. For EVERY node also give an "alternative": a genuinely easier and/or cheaper way to finish that same step (official online portal, DigiLocker, e-sign, free government helpline or camp instead of an agent or repeat office visit). State the saving in rupees ("about", never fake precision) or "Free". Never suggest anything unofficial or illegal.\n5. If the input is gibberish, a joke, abusive, or is NOT a genuine life/civic/paperwork situation, set isValidRequest=false, give a one-sentence rejectionReason, and return empty nodes and edges. Otherwise set isValidRequest=true.`;
+4. For EVERY step include an "alternative": a genuinely easier, faster, or lower-cost way to accomplish that same step (free online tool, DIY shortcut, off-peak booking, official portal/DigiLocker, etc.). Never suggest anything unsafe or illegal.
+5. Set isValidRequest=false ONLY if the input is gibberish, keyboard mashing, abusive, or completely meaningless. Accept ALL genuine planning goals—personal, creative, travel, career, academic, business, or administrative.`;
 
     const result = await ai.models.generateContent({
       model: GEMINI_MODEL,

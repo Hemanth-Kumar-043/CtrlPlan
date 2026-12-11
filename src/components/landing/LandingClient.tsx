@@ -121,10 +121,10 @@ export function LandingClient() {
           <div>
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/90 px-4 py-1.5 text-xs font-medium text-sky-700 shadow-xs backdrop-blur-md dark:border-sky-500/35 dark:bg-slate-950/90 dark:text-sky-300">
               <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500 dark:bg-sky-400" />
-              Guided Life &amp; Paperwork Planner
+              Smart Step-by-Step Planner for Anything
             </div>
             <h1 className="text-4xl leading-[1.08] font-extrabold tracking-tight text-slate-900 sm:text-5xl xl:text-6xl dark:text-white">
-              Navigate complex paperwork{" "}
+              Plan anything complex,{" "}
               <span className="bg-gradient-to-r from-sky-600 via-cyan-600 to-emerald-600 bg-clip-text text-transparent dark:from-sky-400 dark:via-cyan-300 dark:to-emerald-400">
                 one clear step at a time.
               </span>
@@ -230,7 +230,7 @@ export function LandingClient() {
                     setPrompt(e.target.value);
                     setHeard(null);
                   }}
-                  placeholder='Example: "I was just discharged from the hospital and need to claim insurance reimbursement and state health benefits..."'
+                  placeholder='Example: "Plan a 5-day Goa trip on a ₹20k budget", "Launch my SaaS side project in 30 days", "Prepare for placements", or "Claim hospital insurance..."'
                   className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-sky-400"
                 />
                 {heard && (

@@ -9,7 +9,7 @@ export const generateGraphSchema = {
     isValidRequest: {
       type: Type.BOOLEAN,
       description:
-        "false if the input is gibberish, a joke, abusive, or NOT a real life/civic/paperwork situation a person could act on. When false, return empty nodes and edges.",
+        "false ONLY if the input is gibberish, keyboard mashing, offensive/abusive, or completely meaningless. true for ANY genuine planning goal: travel, events, weddings, study/exam prep, career/job search, startups/projects, moving/relocation, fitness/health, personal finance, home projects, or administrative/paperwork tasks. When false, return empty nodes and edges.",
     },
     rejectionReason: {
       type: Type.STRING,
@@ -17,21 +17,21 @@ export const generateGraphSchema = {
     },
     workflowTitle: {
       type: Type.STRING,
-      description: "Concise, authoritative title for the citizen workflow.",
+      description: "Concise, clear title for the action plan.",
     },
     estimatedDaysSaved: {
       type: Type.INTEGER,
-      description: "Estimated bureaucratic days saved via parallelization and pre-flight validation (4 to 30).",
+      description: "Estimated days saved via structured sequencing and avoiding common mistakes (3 to 30).",
     },
     nodes: {
       type: Type.ARRAY,
-      description: "6 to 8 distinct institutional steps forming a valid Directed Acyclic Graph (DAG).",
+      description: "6 to 8 concrete, actionable steps forming a valid Directed Acyclic Graph (DAG) for the user's goal.",
       items: {
         type: Type.OBJECT,
         properties: {
           id: {
             type: Type.STRING,
-            description: "Unique kebab-case identifier (e.g., 'collect-discharge-summary').",
+            description: "Unique kebab-case identifier (e.g., 'set-budget-and-dates').",
           },
           label: {
             type: Type.STRING,
@@ -39,34 +39,34 @@ export const generateGraphSchema = {
           },
           description: {
             type: Type.STRING,
-            description: "Actionable 1-2 sentence institutional guidance specific to Indian public services.",
+            description: "Actionable 1-2 sentence practical guidance tailored to the user's exact goal.",
           },
           category: {
             type: Type.STRING,
-            description: "Institutional desk/department (e.g., 'Hospital MRD', 'Insurance TPA', 'UIDAI', 'Seva Sindhu').",
+            description: "Short phase, domain, or desk label (e.g., 'Budget & Research', 'Bookings', 'Prep', 'Outreach', 'Execution', 'Hospital Desk', 'Paperwork').",
           },
           requiredDocs: {
             type: Type.ARRAY,
             items: { type: Type.STRING },
-            description: "2 to 4 exact documents required to pass this step.",
+            description: "2 to 4 concrete checklist items, documents, bookings, tools, or inputs needed for this step.",
           },
           estDays: {
             type: Type.INTEGER,
-            description: "Realistic institutional turnaround days (1 to 14).",
+            description: "Realistic estimated days to complete this step (1 to 14).",
           },
           draftedTemplate: {
             type: Type.STRING,
-            description: "Complete, ready-to-copy formal Indian institutional application letter or checklist with [PLACEHOLDER] tokens.",
+            description: "Complete, ready-to-use message, email, checklist, itinerary/schedule snippet, brief, or formal letter tailored to this step with [PLACEHOLDER] tokens.",
           },
           alternative: {
             type: Type.OBJECT,
             description:
-              "A genuinely easier AND/OR cheaper way to complete this same step (e.g. official online portal or DigiLocker instead of an in-person visit or paid agent). Omit nothing: always provide one.",
+              "A genuinely easier, faster, OR lower-cost way to complete this same step (e.g. free tool, DIY approach, online portal, off-peak booking, or digital shortcut). Always provide one.",
             properties: {
               title: { type: Type.STRING, description: "Short name of the alternative (3-7 words)." },
               details: { type: Type.STRING, description: "1-2 sentences on how to do it this way." },
-              savings: { type: Type.STRING, description: "Money saved, in rupees, with 'about' when approximate. Say 'Free' if no cost." },
-              effort: { type: Type.STRING, description: "Effort or time saved, e.g. 'No office visit needed'." },
+              savings: { type: Type.STRING, description: "Estimated money saved (e.g. 'about ₹2,000', 'about $50', or 'Free')." },
+              effort: { type: Type.STRING, description: "Effort or time saved, e.g. 'Saves 2 hours' or 'No in-person visit'." },
             },
             required: ["title", "details", "savings", "effort"],
           },
@@ -111,11 +111,11 @@ export const rerouteGraphSchema = {
   properties: {
     explanation: {
       type: Type.STRING,
-      description: "1-2 sentence summary of the legal/procedural recovery path injected to unblock the citizen.",
+      description: "1-2 sentence summary of the backup recovery steps added to get the user unstuck.",
     },
     recoveryNodes: {
       type: Type.ARRAY,
-      description: "1 to 3 concrete alternate legal recovery steps (e.g., Notarized Affidavit, Gazetted Officer Certificate, MRD Attestation).",
+      description: "1 to 3 concrete backup/recovery steps tailored to the user's blocker (alternate vendor/booking, schedule recovery, budget adjustment, workaround, or alternate document/affidavit).",
       items: {
         type: Type.OBJECT,
         properties: {
@@ -127,7 +127,7 @@ export const rerouteGraphSchema = {
           description: { type: Type.STRING },
           category: {
             type: Type.STRING,
-            description: "Use 'Legal Recovery Path' or the specific escalation authority.",
+            description: "Use 'Backup Step' or the relevant phase/authority.",
           },
           requiredDocs: {
             type: Type.ARRAY,
@@ -136,7 +136,7 @@ export const rerouteGraphSchema = {
           estDays: { type: Type.INTEGER },
           draftedTemplate: {
             type: Type.STRING,
-            description: "Ready-to-copy affidavit, escalation memo, or official request letter.",
+            description: "Ready-to-copy backup checklist, outreach email, schedule adjustment, or formal request letter.",
           },
         },
         required: [

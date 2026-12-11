@@ -7,6 +7,8 @@ import { getDocumentRequirements } from "@/lib/gemini/requirements";
  * Live (Google Search grounded) document rules for Bengaluru / Karnataka for one workflow step.
  * Nothing about the citizen is sent here, only the step name and the document names.
  */
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as RequirementsRequest;
